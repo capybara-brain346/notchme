@@ -1,0 +1,18 @@
+#!/bin/bash
+# Build dist/Notchme.app (ad-hoc signed) from the SwiftPM release build.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+swift build -c release
+BIN="$(swift build -c release --show-bin-path)"
+
+APP=dist/Notchme.app
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS"
+cp "$BIN/Notchme" "$BIN/notch-hook" "$APP/Contents/MacOS/"
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+codesign --force --deep -s - "$APP"
+
+echo "Built $APP"
+echo "Run:  open $APP"
+echo "Quit: pkill -x Notchme"

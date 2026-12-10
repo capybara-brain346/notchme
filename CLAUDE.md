@@ -2,23 +2,23 @@
 
 ## Repository Map
 
-Update this section for each repository.
-
-- `<path>/` — `<purpose>`
-- `<path>/` — `<purpose>`
-- `<path>/` — `<purpose>`
+- `Sources/NotchmeCore/` — shared event model, Adapters, Config, Store, Installer
+- `Sources/notch-hook/` — program the agents call; talks to the Socket
+- `Sources/Notchme/` — AppKit/SwiftUI app: Socket, Panel, cards, Jump, Kill, menu bar item
+- `Tests/NotchmeCoreTests/` — swift-testing unit tests
+- `Resources/`, `scripts/` — Info.plist and `build-app.sh`
+- `plan/` — product scope and technical spec
 
 ## Commands
 
-Update this section for each repository.
-
 Run from the repository root:
 
-- `<command>` — `<what it checks or performs>`
-- `<command>` — `<targeted variant>`
-- `<command>` — `<build/typecheck/lint/test behavior>`
-- `<command>` — `<local development command>`
-- `<command>` — `<migration or generation command>`
+- `swift build` — build all targets
+- `swift test` — run unit tests (rerun once if it reports "plugin for module 'TestingMacros' not found")
+- `swift test --filter <Name>` — one test
+- `scripts/build-app.sh` — release build and ad-hoc signed `dist/Notchme.app`
+- `open dist/Notchme.app` / `pkill -x Notchme` — run and quit the app
+- No linter. No Xcode: SwiftUI `@State` is a macro this toolchain lacks, so use `LocalState`.
 
 Do not report a command as passing unless it actually completed successfully. If a command is known to be unavailable, flaky, environment-dependent, or currently empty, state that clearly.
 
