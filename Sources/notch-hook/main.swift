@@ -116,6 +116,13 @@ func readAll(_ fd: Int32) -> Data {
     return out
 }
 
+/// Antigravity refuses a tool call when PreToolUse prints nothing; "ask" hands it to its own prompt.
+func fallback(source: String?) -> String? {
+    source == "antigravity" && arg("--event") == "PreToolUse" ? #"{"decision":"ask"}"# : nil
+}
+
+var printed = false
+
 func run() {
     guard let source = arg("--source") else { return }
     let block = CommandLine.arguments.contains("--block")
@@ -151,7 +158,9 @@ func run() {
 
     data.append(0x0A)
     FileHandle.standardOutput.write(data)
+    printed = true
 }
 
 run()
+if !printed, let f = fallback(source: arg("--source")) { print(f) }
 exit(0)

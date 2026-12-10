@@ -20,7 +20,11 @@ public enum Adapters {
     )
 
     static let registered: [any Adapter] = [
-        ClaudeAdapter(),
+        ClaudeStyleAdapter.claude, ClaudeStyleAdapter.codex, ClaudeStyleAdapter.qwen, ClaudeStyleAdapter.qoder,
+        ClaudeStyleAdapter.droid, ClaudeStyleAdapter.codebuddy, ClaudeStyleAdapter.grok, ClaudeStyleAdapter.kimi,
+        ClaudeStyleAdapter.kiro,
+        ObserveAdapter.gemini, ObserveAdapter.antigravity, ObserveAdapter.cursor, ObserveAdapter.copilot, ObserveAdapter.cline,
+        OpenCodeAdapter(),
     ]
 
     public static func event(from msg: HookMessage) -> Event? {
