@@ -80,6 +80,7 @@ public enum Config {
     /// Collapsed panel: width of each side area next to the notch (dots on the right, done badge on the left).
     public static let collapsedSideWidth: CGFloat = 64
     public static let expandedCornerRadius: CGFloat = 22
+    public static let collapsedCornerRadius: CGFloat = 10
     public static let maxDots = 8
     /// Delay before the expanded panel collapses after the pointer leaves (stops flicker).
     public static let hoverCollapseDelay: TimeInterval = 0.3

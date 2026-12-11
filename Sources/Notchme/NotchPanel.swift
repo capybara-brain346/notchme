@@ -16,6 +16,16 @@ final class NotchPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     }
 
+    /// Frame of the screen the Panel hangs from. Every frame is pinned to its top center.
+    var anchor: NSRect?
+
+    /// The hosting view resizes the window from its old origin; pin each size to the top center instead.
+    override func setFrame(_ r: NSRect, display: Bool) {
+        guard let s = anchor else { return super.setFrame(r, display: display) }
+
+        super.setFrame(NSRect(x: s.midX - r.width / 2, y: s.maxY - r.height, width: r.width, height: r.height), display: display)
+    }
+
     override var canBecomeKey: Bool { allowsKey }
     override var canBecomeMain: Bool { false }
 

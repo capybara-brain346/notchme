@@ -53,6 +53,7 @@ final class PanelController {
 
     private func resize(to size: CGSize) {
         let screen = ui.geometry.screen.frame
+        panel.anchor = screen
         let frame = NSRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
 
         if panel.frame != frame { panel.setFrame(frame, display: true) }

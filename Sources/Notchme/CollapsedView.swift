@@ -29,13 +29,16 @@ struct CollapsedView: View {
     let geometry: NotchGeometry
     @LocalState private var pulse = false
 
+    private var side: CGFloat { (geometry.collapsedSize.width - (geometry.notchWidth ?? 12)) / 2 }
+
     private var sessions: [Session] { store.sessions.values.sorted { $0.id < $1.id } }
 
     var body: some View {
         HStack(spacing: 0) {
-            badge.frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 8)
+            // Fixed side widths: an empty badge is an EmptyView, and a flexible frame on it collapses to 0, which slid the dots under the notch.
+            badge.padding(.trailing, 8).frame(width: side, alignment: .trailing)
             Color.clear.frame(width: geometry.notchWidth ?? 12)
-            dots.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8)
+            dots.padding(.leading, 8).frame(width: side, alignment: .leading)
         }
         .frame(width: geometry.collapsedSize.width, height: geometry.collapsedSize.height)
         .onChange(of: store.lastDoneAt) { _, _ in

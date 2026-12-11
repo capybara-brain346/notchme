@@ -26,7 +26,10 @@ struct PanelRoot: View {
             }
         }
         .background(Color.black)
-        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Config.expandedCornerRadius, bottomTrailingRadius: Config.expandedCornerRadius))
+        .clipShape(UnevenRoundedRectangle(
+            bottomLeadingRadius: expanded ? Config.expandedCornerRadius : Config.collapsedCornerRadius,
+            bottomTrailingRadius: expanded ? Config.expandedCornerRadius : Config.collapsedCornerRadius
+        ))
         .background(GeometryReader { Color.clear.preference(key: SizeKey.self, value: $0.size) })
         .onPreferenceChange(SizeKey.self) { onSize($0) }
         .onHover { ui.setHover($0) }

@@ -23,6 +23,6 @@ struct NotchGeometry {
     var collapsedSize: CGSize {
         guard let w = notchWidth else { return CGSize(width: Config.pillWidth, height: Config.collapsedHeight) }
 
-        return CGSize(width: w + 2 * Config.collapsedSideWidth, height: max(notchHeight, Config.collapsedHeight))
+        return CGSize(width: w + 2 * Config.collapsedSideWidth, height: notchHeight)
     }
 }
