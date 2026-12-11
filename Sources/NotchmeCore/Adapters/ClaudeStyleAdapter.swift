@@ -41,6 +41,7 @@ public struct ClaudeStyleAdapter: Adapter {
 
         case .permission:
             e.canAnswer = approval == .answer
+            e.suggestions = msg.payload["permission_suggestions"]?.array ?? []
 
             if e.tool == "AskUserQuestion" {
                 e.kind = .question
@@ -71,14 +72,10 @@ public struct ClaudeStyleAdapter: Adapter {
             return allow(request)
 
         case .alwaysAllow:
-            guard alwaysAllowRule, request.kind == .permission, let tool = request.tool else { return allow(request) }
+            // Echo the agent's own "don't ask again" rules; without them a plain allow is all we can safely say.
+            guard alwaysAllowRule, request.kind == .permission, !request.suggestions.isEmpty else { return allow(request) }
 
-            // An MCP rule with ruleContent never matches (CodeIsland #224).
-            var rule: [String: JSON] = ["toolName": .string(tool)]
-            if !tool.hasPrefix("mcp__") { rule["ruleContent"] = "*" }
-
-            let permissions: JSON = [["type": "addRules", "rules": [.object(rule)], "behavior": "allow", "destination": "session"]]
-            return decision("allow", ["updatedPermissions": permissions])
+            return decision("allow", ["updatedPermissions": .array(request.suggestions)])
 
         case .answer(let chosen):
             guard richReplies, request.kind == .question, var input = request.input?.object else { return allow(request) }

@@ -97,7 +97,7 @@ public enum Config {
     public struct Agent: Sendable {
         public let source: String          // notch-hook --source value
         public let name: String            // shown on cards
-        public let processNames: [String]  // executable names notch-hook walks up to
+        public let processNames: [String]  // executable basenames notch-hook walks up to; empty: IDE-hosted, no pid (Kill hidden)
     }
 
     /// Every agent the app supports. Adapter and Installer entries are keyed by `source`.
@@ -105,7 +105,7 @@ public enum Config {
         Agent(source: "claude", name: "Claude Code", processNames: ["claude"]),
         Agent(source: "codex", name: "Codex", processNames: ["codex"]),
         Agent(source: "gemini", name: "Gemini CLI", processNames: ["gemini", "node"]),
-        Agent(source: "cursor", name: "Cursor", processNames: ["cursor-agent", "Cursor"]),
+        Agent(source: "cursor", name: "Cursor", processNames: []),
         Agent(source: "grok", name: "Grok Build", processNames: ["grok"]),
         Agent(source: "copilot", name: "Copilot CLI", processNames: ["copilot", "node"]),
         Agent(source: "droid", name: "Factory Droid", processNames: ["droid"]),
@@ -114,8 +114,8 @@ public enum Config {
         Agent(source: "codebuddy", name: "CodeBuddy", processNames: ["codebuddy"]),
         Agent(source: "kimi", name: "Kimi Code", processNames: ["kimi"]),
         Agent(source: "kiro", name: "Kiro", processNames: ["kiro-cli", "kiro"]),
-        Agent(source: "antigravity", name: "Antigravity", processNames: ["Antigravity", "agy"]),
-        Agent(source: "cline", name: "Cline", processNames: ["cline", "node"]),
+        Agent(source: "antigravity", name: "Antigravity", processNames: []),
+        Agent(source: "cline", name: "Cline", processNames: []),
         Agent(source: "opencode", name: "OpenCode", processNames: ["opencode", "bun", "node"]),
     ]
 

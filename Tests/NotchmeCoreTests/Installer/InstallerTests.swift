@@ -65,6 +65,13 @@ struct InstallerTests {
         #expect(Installer.installAll(home: home)["codex"] == .unchanged)
     }
 
+    @Test func codexFeaturesHeaderWithCommentIsNotDuplicated() throws {
+        let toml = try make(".codex", file: "config.toml", text: "[features]  # x\nother = 1\n")
+
+        #expect(Installer.installAll(home: home)["codex"] == .installed)
+        #expect(try String(contentsOf: toml, encoding: .utf8) == "[features]  # x\nhooks = true\nother = 1\n")
+    }
+
     @Test func kimiBlockIsAddedAndRemoved() throws {
         let original = "default_model = \"k2\"\n\n[[hooks]]\nevent = \"Stop\"\ncommand = \"echo user\"\n"
         let toml = try make(".kimi-code", file: "config.toml", text: original)

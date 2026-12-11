@@ -36,7 +36,7 @@ struct SessionCard: View {
                 HStack {
                     Button("Jump") { Jump.run(process: session.process, cwd: session.cwd, session: session.id, store: store) }
                     if running { Button("Stop") { store.stop(session.id) } }
-                    if store.offersKill(session.id) {
+                    if session.process.pid != nil, store.offersKill(session.id) {
                         Button("Kill") { Killer.confirmAndKill(session, store: store) }.tint(.red)
                     }
                     if !running { Button("Clear") { store.remove(session.id) } }

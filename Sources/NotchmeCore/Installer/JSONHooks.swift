@@ -5,17 +5,10 @@ import Foundation
 enum JSONHooks {
     static func apply(_ spec: InstallSpec, events: [HookEvent], path: String, home: URL, install: Bool) throws -> Bool {
         let url = home.appendingPathComponent(path)
-        let existed = FileManager.default.fileExists(atPath: url.path)
         let original = try readRoot(url)
         var root = original
 
         update(&root, spec, events, install: install)
-
-        // Uninstall removes a file that only held our entries.
-        if !install, existed, Set(root.keys).isSubset(of: ["version"]) {
-            try FileManager.default.removeItem(at: url)
-            return true
-        }
 
         if NSDictionary(dictionary: root).isEqual(to: original) { return false }
 
@@ -24,7 +17,7 @@ enum JSONHooks {
     }
 
     private static func readRoot(_ url: URL) throws -> [String: Any] {
-        guard let data = try? Data(contentsOf: url.resolvingSymlinksInPath()) else { return [:] }
+        guard let data = try FileWrite.read(url) else { return [:] }
         if data.allSatisfy({ $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) { return [:] }
 
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {

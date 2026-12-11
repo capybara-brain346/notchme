@@ -7,7 +7,7 @@ enum KimiToml {
 
     static func apply(_ spec: InstallSpec, home: URL, install: Bool) throws -> Bool {
         let url = home.appendingPathComponent(spec.path)
-        let text = (try? String(contentsOf: url.resolvingSymlinksInPath(), encoding: .utf8)) ?? ""
+        let text = try FileWrite.readText(url)
         var result = removeBlock(text)
 
         if install {
@@ -16,11 +16,6 @@ enum KimiToml {
         }
 
         if result == text { return false }
-
-        if result.isEmpty {
-            try FileManager.default.removeItem(at: url)
-            return true
-        }
 
         return try FileWrite.write(Data(result.utf8), to: url)
     }
@@ -56,7 +51,7 @@ enum KimiToml {
 /// Codex ignores hooks.json unless config.toml has features.hooks = true. Minimal line edit; the rest of the file stays.
 enum CodexFeatures {
     static func enable(_ url: URL) throws -> Bool {
-        let text = (try? String(contentsOf: url.resolvingSymlinksInPath(), encoding: .utf8)) ?? ""
+        let text = try FileWrite.readText(url)
 
         guard let updated = enabled(in: text) else {
             throw InstallError(message: "\(url.path) defines features in a layout we do not edit: set features.hooks = true yourself")
@@ -76,7 +71,11 @@ enum CodexFeatures {
             let line = raw.trimmingCharacters(in: .whitespaces)
 
             if line.hasPrefix("[") {
-                inFeatures = line == "[features]"
+                // Ignore whitespace and a trailing comment; any other spelling of the table is refused, not duplicated.
+                let head = String(line.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)[0]).filter { !$0.isWhitespace }
+                if head.replacingOccurrences(of: "\"", with: "") == "[features]", head != "[features]" { return nil }
+
+                inFeatures = head == "[features]"
                 if inFeatures { insertAt = i + 1 }
                 continue
             }

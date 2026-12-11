@@ -75,6 +75,7 @@ public struct Event: Sendable {
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message, on turnEnd
     public var canAnswer: Bool              // false: card shows "Answer in terminal" only
+    public var suggestions: [JSON] = []     // permission_suggestions of a PermissionRequest: the agent's own "always allow" rules
 
     public init(session: String, source: String, kind: EventKind, tool: String? = nil, detail: String? = nil,
                 cwd: String? = nil, process: AgentProcess = AgentProcess(), input: JSON? = nil,

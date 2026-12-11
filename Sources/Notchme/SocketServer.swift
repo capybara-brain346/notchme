@@ -23,6 +23,8 @@ final class ReplyChannel: @unchecked Sendable {
         guard fd >= 0, var line = try? JSONEncoder().encode(HookReply(stdout: reply)) else { return }
         line.append(0x0A)
         Socket.writeAll(fd, line)
+        shutdown(fd, SHUT_WR)  // EOF now: notch-hook reads to EOF, so it must not wait for the serve loop to close
+
     }
 
     var isReplied: Bool {

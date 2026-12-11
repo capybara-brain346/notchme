@@ -41,8 +41,13 @@ struct ClaudeAdapterTests {
 
         #expect(claude.reply(.allow, to: e) == wrap(#"{"behavior":"allow"}"#))
         #expect(claude.reply(.deny, to: e) == wrap(#"{"behavior":"deny"}"#))
-        #expect(claude.reply(.alwaysAllow, to: e) == wrap(
-            #"{"behavior":"allow","updatedPermissions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"*"}],"behavior":"allow","destination":"session"}]}"#))
+        // No permission_suggestions: plain allow. With them: echoed as updatedPermissions.
+        #expect(claude.reply(.alwaysAllow, to: e) == wrap(#"{"behavior":"allow"}"#))
+
+        let rules = #"[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"swift test:*"}],"behavior":"allow","destination":"localSettings"}]"#
+        let withRules = try #require(claude.event(from: message("claude", bashPermission.replacingOccurrences(
+            of: #""tool_name""#, with: #""permission_suggestions":\#(rules),"tool_name""#))))
+        #expect(claude.reply(.alwaysAllow, to: withRules) == wrap(#"{"behavior":"allow","updatedPermissions":\#(rules)}"#))
         #expect(claude.reply(.release, to: e) == nil)
     }
 

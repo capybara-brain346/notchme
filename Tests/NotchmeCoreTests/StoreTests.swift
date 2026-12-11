@@ -45,6 +45,19 @@ struct StoreTests {
         #expect(store.sessions["echo:1"]?.stopFlag == false)
     }
 
+    @Test func stopIsSentOnceThenNextPromptRunsFree() {
+        var sent: [JSON?] = []
+        store.receive(ev(.toolStart)) { sent.append($0) }
+
+        store.stop("echo:1")
+        store.receive(ev(.toolStart)) { sent.append($0) }
+        store.receive(ev(.prompt)) { sent.append($0) }
+        store.receive(ev(.toolStart)) { sent.append($0) }
+
+        #expect(sent == [nil, .string("stop"), nil, nil])
+        #expect(store.sessions["echo:1"]?.state == .working)
+    }
+
     @Test func unanswerableQuestionRepliesAtOnceAndShowsCard() {
         var sent: [JSON?] = []
         let id = store.receive(ev(.question, canAnswer: false)) { sent.append($0) }

@@ -167,7 +167,7 @@ private struct QuestionBody: View {
             }
 
             Button("Submit") {
-                store.decide(request.id, .answer(Dictionary(uniqueKeysWithValues: questions.map { ($0.id, answer($0)) })))
+                store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
             }
             .disabled(!questions.allSatisfy { !answer($0).isEmpty })
         }

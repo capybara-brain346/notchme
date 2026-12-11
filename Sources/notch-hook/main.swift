@@ -12,7 +12,13 @@ let termEnvKeys = [
 let socketPath = NSHomeDirectory() + "/Library/Application Support/Notchme/notch.sock"
 let nonBlockingTimeout = 2
 let blockingTimeout = 86400 - 10
-let shells: Set<String> = ["sh", "bash", "zsh", "dash", "fish", "env", "login", "sudo"]
+// Duplicate of Config.agents processNames (this binary cannot import NotchmeCore). IDE-hosted sources
+// (cursor, antigravity, cline) are absent on purpose: their ancestor is the IDE, so no pid is sent.
+let processNames: [String: Set<String>] = [
+    "claude": ["claude"], "codex": ["codex"], "gemini": ["gemini", "node"], "grok": ["grok"],
+    "copilot": ["copilot", "node"], "droid": ["droid"], "qwen": ["qwen", "node"], "qoder": ["qodercli", "qoder"],
+    "codebuddy": ["codebuddy"], "kimi": ["kimi"], "kiro": ["kiro-cli", "kiro"], "opencode": ["opencode", "bun", "node"],
+]
 
 func arg(_ name: String) -> String? {
     let a = CommandLine.arguments
@@ -31,25 +37,22 @@ func exePath(_ pid: Int32) -> String {
     return proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 ? String(cString: buf) : ""
 }
 
-/// The agent process: the first ancestor whose path names the source, else the first non-shell ancestor.
-/// shortcut: name match only, no per-agent process list; fine while sources equal executable names.
+/// The agent process: the first ancestor whose executable basename is in the source's name list, else nil.
 func findAgent(source: String) -> proc_bsdinfo? {
+    guard let names = processNames[source] else { return nil }
+
     var pid = getppid()
-    var firstNonShell: proc_bsdinfo?
 
     for _ in 0..<8 {
         guard pid > 1, let info = bsdInfo(pid) else { break }
 
-        let path = exePath(pid).lowercased()
-        let name = (path as NSString).lastPathComponent
-
-        if path.contains(source) { return info }
-        if firstNonShell == nil, !shells.contains(name) { firstNonShell = info }
+        // Any path component: Claude's native binary resolves to .../claude/versions/<version>.
+        if !names.isDisjoint(with: (exePath(pid) as NSString).pathComponents) { return info }
 
         pid = Int32(bitPattern: info.pbi_ppid)
     }
 
-    return firstNonShell
+    return nil
 }
 
 func ttyName() -> String? {
@@ -127,10 +130,12 @@ func run() {
     guard let source = arg("--source") else { return }
     let block = CommandLine.arguments.contains("--block")
 
+    // Read stdin to EOF first: an agent that sees us exit early writes into a closed pipe (EPIPE).
+    let stdin = FileHandle.standardInput.readDataToEndOfFile()
+
     guard let fd = connectSocket() else { return }
     defer { close(fd) }
 
-    let stdin = FileHandle.standardInput.readDataToEndOfFile()
     let payload = (try? JSONSerialization.jsonObject(with: stdin, options: .fragmentsAllowed)) ?? [String: Any]()
     let agent = findAgent(source: source)
 
@@ -147,6 +152,7 @@ func run() {
 
     var tv = timeval(tv_sec: block ? blockingTimeout : nonBlockingTimeout, tv_usec: 0)
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
 
     guard writeAll(fd, line) else { return }
     shutdown(fd, SHUT_WR)

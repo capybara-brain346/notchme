@@ -30,6 +30,11 @@ enum Killer {
         NSApp.activate(ignoringOtherApps: true)
         guard a.runModal() == .alertFirstButtonReturn else { return }
 
+        // The dialog can stay open for minutes: check again right before signaling.
+        guard startTime(of: pid) == start else {
+            return alert("Cannot kill", "Process \(pid) is gone or was reused by another program. Nothing was signaled.")
+        }
+
         Task {
             kill(pid, SIGTERM)
             try? await Task.sleep(nanoseconds: UInt64(Config.killGrace * 1_000_000_000))

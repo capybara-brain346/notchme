@@ -64,7 +64,9 @@ public final class Store: ObservableObject {
         // Any later event from the session means the agent moved on: close its display-only cards.
         requests.removeAll { $0.event.session == e.session && $0.displayOnly }
 
-        if s.stopFlag, e.kind != .turnEnd, e.kind != .sessionEnd {
+        // One stop per request: the flag clears once sent. A new prompt or session start is a fresh turn.
+        if s.stopFlag, ![.turnEnd, .sessionEnd, .prompt, .sessionStart].contains(e.kind) {
+            s.stopFlag = false
             sessions[e.session] = s
             respond(reply(.stop, to: e))
             return nil
@@ -78,6 +80,8 @@ public final class Store: ObservableObject {
             return nil
 
         case .sessionStart, .prompt:
+            s.stopFlag = false
+            s.stopRequestedAt = nil
             s.state = .working
             s.result = nil
             s.nowDoing = nil
@@ -93,7 +97,7 @@ public final class Store: ObservableObject {
             if s.state == .working { s.state = .needsYou }
 
         case .turnEnd:
-            s.state = s.stopFlag ? .stopped : .done
+            s.state = s.stopRequestedAt != nil ? .stopped : .done
             s.stopFlag = false
             s.stopRequestedAt = nil
             s.nowDoing = nil
@@ -183,7 +187,11 @@ public final class Store: ObservableObject {
     /// Drop finished sessions that had no event for `ttl` seconds.
     public func prune(ttl: TimeInterval = Config.finishedSessionTTL) {
         let cutoff = now().addingTimeInterval(-ttl)
-        sessions = sessions.filter { $0.value.state == .working || $0.value.state == .needsYou || $0.value.updatedAt > cutoff }
+        sessions = sessions.filter { _, s in
+            // A live-looking session whose agent process is gone will never send another event.
+            if s.state == .working || s.state == .needsYou { return !pidGone(s.process.pid) }
+            return s.updatedAt > cutoff
+        }
     }
 
     /// True when Kill should show: a soft stop had no effect for Config.killOfferDelay.
@@ -193,6 +201,11 @@ public final class Store: ObservableObject {
     }
 
     // MARK: Private
+
+    private func pidGone(_ pid: Int32?) -> Bool {
+        guard let pid else { return false }
+        return kill(pid, 0) != 0 && errno == ESRCH
+    }
 
     private func reply(_ d: Decision, to e: Event) -> JSON? {
         adapters[e.source]?.reply(d, to: e)
