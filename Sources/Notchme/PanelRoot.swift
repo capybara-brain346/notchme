@@ -66,9 +66,18 @@ struct PanelRoot: View {
         // A constant width: in a stack that narrows, the part that leaves would slide sideways.
         .frame(width: geometry.canvasWidth, alignment: .top)
         // One tracked view for both: hovering the strip swaps them under a still pointer, and a swapped view may get no exit or enter.
-        .contentShape(Column(width: ui.expanded ? Config.expandedWidth : stripWidth))
-        .onHover { ui.setHover(.body, $0) }
+        // Not onHover: it ignores contentShape and tracks the whole frame, far wider than the strip.
+        .onContinuousHover { phase in
+            if case .active(let point) = phase {
+                ui.setHover(.body, abs(point.x - geometry.canvasWidth / 2) <= hoverWidth / 2)
+            } else {
+                ui.setHover(.body, false)
+            }
+        }
     }
+
+    /// Width of the hover area below the notch, centered on it.
+    private var hoverWidth: CGFloat { ui.expanded ? Config.expandedWidth : stripWidth }
 
     private var strip: some View {
         StripView(store: store)
@@ -134,15 +143,6 @@ private struct GrowShape: Shape {
 
         return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
                                       bottomTrailingRadius: bottom, topTrailingRadius: top).path(in: rect)
-    }
-}
-
-/// The top centered column of `width`: the hover area below the notch.
-private struct Column: Shape {
-    let width: CGFloat
-
-    func path(in r: CGRect) -> Path {
-        Path(CGRect(x: r.midX - width / 2, y: r.minY, width: width, height: r.height))
     }
 }
 

@@ -35,7 +35,8 @@ final class PanelUI: ObservableObject {
 
         // A new open starts with no card. Cleared here, not on close: the closing body must not change.
         if !expanded { selected = nil }
-        hovering = true
+        // Called on each pointer move: publish only a change.
+        if !hovering { hovering = true }
     }
 
     /// The content moved out from under the pointer.
