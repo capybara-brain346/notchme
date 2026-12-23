@@ -8,6 +8,7 @@
 - `Tests/NotchmeCoreTests/` — swift-testing unit tests
 - `Resources/`, `scripts/` — Info.plist and `build-app.sh`
 - `web/` — Next.js landing page; run `pnpm dev`, `pnpm lint`, `pnpm typecheck` and `pnpm build` from there
+- `web/video/` — Remotion demo video; run `pnpm video` and `pnpm video:render` from `web/`
 
 ## Commands
 

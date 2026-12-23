@@ -5,6 +5,8 @@ import { ClaudeIcon, StatusIcon } from "./icons";
 
 type SessionCardProps = {
   session: Session;
+  /** Mark of the agent. The default is Claude. */
+  icon?: ReactNode;
   /** Kind of the request that waits in this session. */
   kind?: DemoRequest["kind"];
   onPick?: () => void;
@@ -13,7 +15,7 @@ type SessionCardProps = {
 };
 
 /** One session of the panel: its row, and its detail when it is selected. */
-export function SessionCard({ session, kind, onPick, children }: SessionCardProps) {
+export function SessionCard({ session, icon = <ClaudeIcon className="size-3.5" />, kind, onPick, children }: SessionCardProps) {
   const { title, repo, state, doing, age } = session;
 
   return (
@@ -31,7 +33,7 @@ export function SessionCard({ session, kind, onPick, children }: SessionCardProp
         onClick={onPick}
         className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-[9px] px-[11px] text-left hover:bg-panel-active"
       >
-        <ClaudeIcon className="size-3.5" />
+        {icon}
         <span className="ml-0.5 min-w-0 truncate font-medium">{title}</span>
         <span className="w-7 flex-[1_0_28px] truncate text-panel-secondary">{repo}</span>
 

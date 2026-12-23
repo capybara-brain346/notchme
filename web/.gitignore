@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# remotion
+/video/out/
+
 # production
 /build
 
