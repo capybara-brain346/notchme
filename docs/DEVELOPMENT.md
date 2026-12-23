@@ -26,7 +26,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-`.github/workflows/release.yml` runs the CI checks, compares the tag with `Info.plist`, builds the app and publishes the two files. `.github/workflows/ci.yml` runs the same checks for each pull request and each push to `main`. The website deploy is manual.
+`.github/workflows/release.yml` compares the tag with `Info.plist`, runs the Swift tests, builds the app and publishes the two files. It uses one job, because each macOS job waits in the runner queue. `.github/workflows/ci.yml` runs the Swift tests, the build and the web checks for each pull request and each push to `main`. A tag does not run the web checks, so tag a commit that passed CI. The website deploy is manual.
 
 GitHub never uses a pre-release as the latest release, so the plain install command gives stable versions only. It fails until the first stable release exists.
 

@@ -8,11 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    uses: ./.github/workflows/ci.yml
-
   publish:
-    needs: ci
     runs-on: xcode-27
     timeout-minutes: 20
     permissions:
@@ -28,7 +24,11 @@ jobs:
             *) echo "::error::Tag $GITHUB_REF_NAME does not match version $version in Info.plist"; exit 1 ;;
           esac
 
+      # Same job as the build: each macOS job waits in the runner queue.
+      - run: swift test
+
       - run: scripts/build-app.sh
+      - run: codesign --verify --strict dist/Notchme.app
 
       # A tag with a suffix, such as v0.1.0-beta.1, is a pre-release.
       - name: Publish the release
