@@ -1,0 +1,62 @@
+# Development guide
+
+How to build, test and release Notchme, and how the repository is organized.
+
+## Build, run, test
+
+```
+swift build                 # debug build
+swift test                  # unit tests (swift-testing, no Xcode needed)
+scripts/build-app.sh        # release build: dist/Notchme.app (ad-hoc signed), Notchme.zip and its checksum
+open dist/Notchme.app       # run; quit with the menu bar item or: pkill -x Notchme
+```
+
+Needs the Swift toolchain (Command Line Tools). No Xcode. SwiftUI `@State` is a macro that needs Xcode, so the views use the `LocalState` alias ([`LocalState.swift`](../Sources/Notchme/LocalState.swift)).
+
+## Release
+
+The installer needs a public repository and the asset names `Notchme.zip` and `Notchme.zip.sha256`.
+
+1. Increase `CFBundleVersion` in `Resources/Info.plist`, and `CFBundleShortVersionString` for a new version.
+2. Run `swift test` and `scripts/build-app.sh`.
+3. Publish the two files. Remove `--prerelease` for a stable release.
+
+```
+gh release create v0.1.0-beta.1 --prerelease --generate-notes dist/Notchme.zip dist/Notchme.zip.sha256
+```
+
+GitHub never uses a pre-release as the latest release, so the plain install command gives stable versions only. It fails until the first stable release exists.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `Sources/NotchmeCore/` | Shared event model, Adapters, Config, Store, Installer |
+| `Sources/notch-hook/` | The small program Claude Code calls |
+| `Sources/Notchme/` | The app: Socket, Panel, Jump, Kill, menu bar item |
+| `Tests/NotchmeCoreTests/` | Unit tests |
+| `Resources/Info.plist` | App bundle plist (LSUIElement, Apple Events text) |
+| `Resources/Fonts/` | Geist and Geist Mono, with their license |
+| `scripts/build-app.sh` | Builds `dist/Notchme.app` and the release files |
+| `web/public/install.sh` | The installer |
+| `web/` | Landing page (Next.js); run `pnpm install` and `pnpm dev` from there |
+
+## Landing page
+
+`web/` is one static page. Its header holds a simulated notch, and the sections send their sample requests to it.
+
+- Deploy: `pnpm build` writes a static export to `out/`, then `npx wrangler deploy --profile personal` uploads it to the Cloudflare Worker `notchme`. `wrangler.jsonc` holds the account. The domains are set in the Cloudflare dashboard.
+- `src/config/site.ts`: links, requirements, SEO text and the FAQ. The domain and `releasesUrl` must be live before the first deploy. `public/install.sh` repeats the repository URL and the domain: change both files together.
+- `src/app/opengraph-image.png` (1200x630): the link preview, a screenshot of the hero with only the headline and the logo. Take it again when either changes, and update `opengraph-image.alt.txt`.
+- `src/app/page.tsx` holds the structured data. Google and AI search read the page itself, so keep the facts in visible text. There is no `llms.txt`: Google ignores it.
+- `src/config/demo.ts`: sample sessions, requests and timing of the simulated notch.
+- `src/components/notch/`: the simulated notch. Keep it in step with the views in `Sources/Notchme/`.
+- `src/components/landing/`: one file per section.
+- `src/components/notch/demo-store.ts`: the one state of the demo. The notch, the session list, the logo and the `Try it` buttons all read it.
+- `src/app/landing.css`: the shared colors, sizes and keyframes. `--page-scale` sizes the whole page: 0.8 from 768px, full size on phones. Every animation is off when the visitor asks for reduced motion.
+- The page is light, with a white pixel laptop on blue as the logo. `src/components/landing/logo.tsx` draws it; `src/app/icon.svg`, `favicon.ico` (16/32/48) and `apple-icon.png` (180x180) use the same drawing, and `src/app/manifest.ts` lists the SVG and the 180x180 PNG. The brand files in `public/` still show the older black logo.
+- A request waits in the notch at page load, and the panel is closed. `Play the notch demo` under the logo starts the loop. A click by the visitor stops it.
+
+## README images
+
+The images in `docs/readme/` are 2x screenshots of the simulated notch on [notchme.xyz](https://notchme.xyz), so they show sample sessions only. Take them again when the Panel changes. `overview.png` is the session list of the `#fleet` section. The others are the four cards of the `#answers` section, with the `Try it` buttons hidden.
