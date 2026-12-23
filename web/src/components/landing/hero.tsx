@@ -22,15 +22,15 @@ export function Hero() {
         <InstallCommand className="mt-8" />
         <p className="mt-3 text-sm text-muted-foreground">{siteConfig.requirements}</p>
 
-        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-          <span>Works with</span>
+        <div
+          role="img"
+          aria-label={`Works with ${Object.values(agentNames).join(", ")}`}
+          className="mt-4 flex items-center gap-4"
+        >
           {(Object.keys(agentNames) as AgentId[]).map((agent) => (
-            <span key={agent} className="flex items-center gap-1.5 whitespace-nowrap">
-              <AgentIcon agent={agent} className="size-4 text-foreground" />
-              {agentNames[agent]}
-            </span>
+            <AgentIcon key={agent} agent={agent} className="size-4" />
           ))}
-        </p>
+        </div>
       </div>
 
       <div className="flex flex-col items-center gap-4">
