@@ -1,0 +1,79 @@
+import Foundation
+
+/// Merges our entries into a JSON hooks file. Shortcut: JSONSerialization sorts keys, so a user file loses its key order
+/// (comments never parse and are refused as invalid JSON); upgrade to a text-level editor if users complain.
+enum JSONHooks {
+    /// Returns true when the file changed.
+    static func apply(_ spec: InstallSpec, home: URL, install: Bool) throws -> Bool {
+        let url = home.appendingPathComponent(spec.path)
+        let original = try readRoot(url)
+        var root = original
+
+        update(&root, spec, install: install)
+
+        if NSDictionary(dictionary: root).isEqual(to: original) { return false }
+
+        let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        return try FileWrite.write(data + Data("\n".utf8), to: url)
+    }
+
+    private static func readRoot(_ url: URL) throws -> [String: Any] {
+        guard let data = try FileWrite.read(url) else { return [:] }
+        if data.allSatisfy({ $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) { return [:] }
+
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            throw InstallError(message: "invalid JSON in \(url.path): left untouched")
+        }
+
+        return root
+    }
+
+    private static func update(_ root: inout [String: Any], _ spec: InstallSpec, install: Bool) {
+        let before = root["hooks"] as? [String: Any] ?? [:]
+        var map = before
+
+        for (event, value) in before {
+            guard let list = value as? [Any] else { continue }
+            let kept = strip(list)
+            map[event] = kept.isEmpty ? nil : kept
+        }
+
+        if install {
+            for event in spec.events {
+                map[event.name] = (map[event.name] as? [Any] ?? []) + [entry(spec, event)]
+            }
+        }
+
+        if !map.isEmpty { root["hooks"] = map } else if !before.isEmpty { root["hooks"] = nil }
+    }
+
+    /// Removes our entries. A group {hooks:[...]} keeps the user's handlers and goes away when none are left.
+    private static func strip(_ list: [Any]) -> [Any] {
+        list.compactMap { item in
+            if var group = item as? [String: Any], let inner = group["hooks"] as? [Any] {
+                let kept = strip(inner)
+                if kept.count == inner.count { return item }
+                if kept.isEmpty { return nil }
+                group["hooks"] = kept
+                return group
+            }
+
+            return isOurs(item) ? nil : item
+        }
+    }
+
+    private static func isOurs(_ item: Any) -> Bool {
+        guard JSONSerialization.isValidJSONObject([item]),
+              let data = try? JSONSerialization.data(withJSONObject: [item]),
+              let text = String(data: data, encoding: .utf8) else { return false }
+
+        return text.contains(Config.hookMarker)
+    }
+
+    private static func entry(_ spec: InstallSpec, _ event: HookEvent) -> [String: Any] {
+        let cmd = Installer.command(spec, event: event)
+        let handler: [String: Any] = ["type": "command", "command": cmd, "timeout": event.timeout]
+
+        return ["matcher": Config.claudeMatcher, "hooks": [handler]]
+    }
+}
