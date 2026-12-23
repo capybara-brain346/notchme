@@ -11,7 +11,7 @@
 </p>
 <p>A notch control panel for Claude Code. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
 <p><a href="https://notchme.xyz">notchme.xyz</a> has a live demo of the notch that you can try in your browser.</p>
-<p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="docs/REFERENCE.md">Technical reference</a> · <a href="docs/DEVELOPMENT.md">Development guide</a> · <a href="LICENSE">MIT license</a></p>
+<p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="LICENSE">MIT license</a></p>
 </div>
 
 ## What is Notchme?
@@ -76,8 +76,6 @@ The images show sample sessions from the demo on [notchme.xyz](https://notchme.x
 - **Stop** ends the session at its next event.
 - **Kill** shows only if Stop had no effect after 10 seconds. It ends the process after you confirm.
 
-[Terminal support and limits](docs/REFERENCE.md#jump-and-kill)
-
 ## Architecture
 
 ```mermaid
@@ -111,9 +109,9 @@ flowchart LR
 - Only a click on the buttons of a request answers it.
 - If Notchme is not running, `notch-hook` prints nothing and Claude Code works as before.
 
-Notchme is ad-hoc signed and not notarized by Apple. [Security details](docs/REFERENCE.md#security)
+Notchme is ad-hoc signed and not notarized by Apple.
 
-## Development and documentation
+## Development
 
 You need the Swift toolchain (Command Line Tools). You do not need Xcode.
 
@@ -124,9 +122,6 @@ swift test
 scripts/build-app.sh
 open dist/Notchme.app
 ```
-
-- For panel behavior, hooks, terminals and security, read the [technical reference](docs/REFERENCE.md).
-- For builds, releases, the repository layout and the landing page, read the [development guide](docs/DEVELOPMENT.md).
 
 ## FAQ
 
