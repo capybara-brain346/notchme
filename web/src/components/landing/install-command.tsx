@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
+import posthog from "posthog-js";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ export function InstallCommand({ className }: { className?: string }) {
     try {
       await navigator.clipboard.writeText(siteConfig.installCommand);
       setCopied(true);
+      posthog.capture("install_command_copied");
     } catch {
       // The browser refused: the visitor can still select the text.
       setCopied(false);

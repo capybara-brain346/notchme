@@ -47,6 +47,7 @@ GitHub never uses a pre-release as the latest release, so the plain install comm
 
 - Deploy: `pnpm build` writes a static export to `out/`, then `npx wrangler deploy --profile personal` uploads it to the Cloudflare Worker `notchme`. `wrangler.jsonc` holds the account. The domains are set in the Cloudflare dashboard.
 - `src/config/site.ts`: links, requirements, SEO text and the FAQ. The domain and `releasesUrl` must be live before the first deploy. `public/install.sh` repeats the repository URL and the domain: change both files together.
+- `src/instrumentation-client.ts`: PostHog web analytics, in production builds only. It sets no cookies, so each page load counts as a new visitor, and it records no sessions. `postHogConfig` in `src/config/site.ts` holds the settings. The `Copy` button sends `install_command_copied`. When the app or the site sends new data, update the FAQ answer in `src/config/site.ts`.
 - `src/app/opengraph-image.png` (1200x630): the link preview, a screenshot of the hero with only the headline and the logo. Take it again when either changes, and update `opengraph-image.alt.txt`.
 - `src/app/page.tsx` holds the structured data. Google and AI search read the page itself, so keep the facts in visible text. There is no `llms.txt`: Google ignores it.
 - `src/config/demo.ts`: sample sessions, requests and timing of the simulated notch.

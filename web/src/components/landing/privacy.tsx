@@ -5,7 +5,7 @@ import { Section } from "./section";
 
 const facts: { title: string; text: string; tint: string; art: ReactNode }[] = [
   {
-    title: "Nothing stored on disk",
+    title: "No sessions on disk",
     text: "Sessions live in memory only. Quit the app and they are gone.",
     tint: "bg-tint-blue",
     art: (
@@ -67,7 +67,7 @@ const facts: { title: string; text: string; tint: string; art: ReactNode }[] = [
 
 export function Privacy() {
   return (
-    <Section id="privacy" title="It all stays on your Mac.">
+    <Section id="privacy" title="Your work stays on your Mac.">
       <PixelLaptop>
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[16px] bg-[#d5dbe4] max-md:grid-cols-1">
           {facts.map(({ title, text, tint, art }) => (
