@@ -1,18 +1,30 @@
 import Foundation
 import NotchmeCore
 
-/// The reply side of one notch-hook connection. Thread-safe; only the first send counts.
+/// The reply side of one connection: a notch-hook socket, or a closure for another transport. Thread-safe; only the first send counts.
 final class ReplyChannel: @unchecked Sendable {
-    /// Called on the main thread when notch-hook disconnects before a reply was sent.
+    /// Called on the main thread when the other side closes before a reply was sent.
     var onClose: (@MainActor () -> Void)?
 
-    private let fd: Int32
+    private let write: @Sendable (JSON?) -> Void
     private let lock = NSLock()
     private var replied = false
 
-    init(fd: Int32 = -1) { self.fd = fd }
+    /// `write` runs once at most, under the lock: it must not call back into the channel.
+    init(write: @escaping @Sendable (JSON?) -> Void) {
+        self.write = write
+    }
 
-    /// Write {"stdout": reply} as one line, then close.
+    /// Writes {"stdout": reply} as one line, then closes.
+    convenience init(fd: Int32) {
+        self.init { reply in
+            guard var line = try? JSONEncoder().encode(HookReply(stdout: reply)) else { return }
+            line.append(0x0A)
+            Socket.writeAll(fd, line)
+            shutdown(fd, SHUT_WR)  // EOF now: notch-hook reads to EOF, so it must not wait for the serve loop to close
+        }
+    }
+
     func send(_ reply: JSON?) {
         lock.lock()
         defer { lock.unlock() }
@@ -20,11 +32,17 @@ final class ReplyChannel: @unchecked Sendable {
         guard !replied else { return }
         replied = true
 
-        guard fd >= 0, var line = try? JSONEncoder().encode(HookReply(stdout: reply)) else { return }
-        line.append(0x0A)
-        Socket.writeAll(fd, line)
-        shutdown(fd, SHUT_WR)  // EOF now: notch-hook reads to EOF, so it must not wait for the serve loop to close
+        write(reply)
+    }
 
+    /// The request was settled elsewhere: no reply goes out.
+    @MainActor func close() {
+        lock.lock()
+        let first = !replied
+        replied = true
+        lock.unlock()
+
+        if first { onClose?() }
     }
 
     var isReplied: Bool {
@@ -133,14 +151,12 @@ final class SocketServer {
 
     /// Read the request to EOF, hand it to the main thread, then watch for peer hang-up until a reply is sent.
     private static func serve(_ fd: Int32, _ handler: @escaping @MainActor (HookMessage, ReplyChannel) -> Void) {
-        let channel = ReplyChannel(fd: fd)
         defer { close(fd) }
 
-        guard let data = readRequest(fd), let msg = try? JSONDecoder().decode(HookMessage.self, from: data) else {
-            channel.send(nil)
-            return
-        }
+        // Too long or not readable: close without a line. An empty reply would mean "no opinion".
+        guard let data = readRequest(fd), let msg = try? JSONDecoder().decode(HookMessage.self, from: data) else { return }
 
+        let channel = ReplyChannel(fd: fd)
         DispatchQueue.main.async { MainActor.assumeIsolated { handler(msg, channel) } }
 
         // macOS reports POLLHUP for a closed unix-socket peer only when POLLOUT is asked (events: 0 never fires).

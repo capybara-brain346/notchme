@@ -31,7 +31,7 @@ public struct Session: Identifiable, Sendable {
     }
 }
 
-/// One open notch-hook connection waiting for a Decision.
+/// One open connection waiting for a Decision. A passive request has no connection: its `respond` does nothing.
 public struct PendingRequest: Identifiable {
     public let id: UUID
     public let event: Event
@@ -46,6 +46,7 @@ public final class Store: ObservableObject {
     @Published public private(set) var requests: [PendingRequest] = []   // oldest first
 
     private var clearedStops: [String: Date] = [:]      // stops of sessions the user cleared before they took effect
+    private var stopListeners: [String: PendingRequest] = [:]   // by session, one at most
     private let adapters: [String: any Adapter]
     private let now: () -> Date
 
@@ -56,10 +57,13 @@ public final class Store: ObservableObject {
 
     // MARK: Events in
 
-    /// Handle one Event. `respond` sends the reply line to notch-hook; call it exactly once.
-    /// Returns the request id when the connection stays open for a user Decision.
+    /// Handle one Event. `respond` sends the reply to the sender; call it exactly once.
+    /// Returns an id when the connection stays open: for a user Decision, or for a Stop.
     @discardableResult
     public func receive(_ e: Event, respond: @escaping (JSON?) -> Void) -> UUID? {
+        if e.kind == .stopListener { return listen(e, respond: respond) }
+        if e.kind != .attach { dropPassiveRequests(before: e) }
+
         // The end of a subagent says nothing about the turn of the main thread.
         if e.agent != nil, [.turnEnd, .error, .interrupted, .idle].contains(e.kind) {
             sessions[e.session]?.updatedAt = now()
@@ -72,15 +76,29 @@ public final class Store: ObservableObject {
             stopRequestedAt: clearedStops.removeValue(forKey: e.session), startedAt: now(), updatedAt: now()
         )
 
-        s.updatedAt = now()
         if let cwd = e.cwd { s.cwd = cwd }
-        if e.process.pid != nil { s.process = e.process }
+        // Some agents have no pid on purpose: a terminal alone is also news.
+        if e.process.pid != nil || e.process.tty != nil || !e.process.term.isEmpty { s.process = e.process }
+        if let t = e.title { s.title = t }
+
+        if e.kind == .attach {
+            if sessions[e.session] == nil { s.state = .done }
+            sessions[e.session] = s
+            respond(nil)
+            return nil
+        }
+
+        s.updatedAt = now()
         if let t = e.tasks { s.tasks = t }
 
         // A stop refuses every tool call and request until the next turn, parallel ones too.
-        if s.stopRequestedAt != nil, e.isRequest || e.kind == .toolStart || e.kind == .toolEnd {
+        // A passive request that the Adapter cannot refuse still shows: the agent waits in its terminal.
+        let refusable = e.kind == .toolStart || e.kind == .toolEnd
+            || e.isRequest && (e.canAnswer || reply(.stop, to: e) != nil)
+
+        if s.stopRequestedAt != nil, refusable {
             // No Stop event follows continue:false, so the main thread is stopped from here on.
-            if e.agent == nil { (s.state, s.nowDoing) = (.stopped, nil) }
+            if e.agent == nil, refusalEndsTurn(e.source) { (s.state, s.nowDoing) = (.stopped, nil) }
             sessions[e.session] = s
             respond(reply(.stop, to: e))
             return nil
@@ -90,6 +108,7 @@ public final class Store: ObservableObject {
         case .sessionEnd:
             sessions[e.session] = nil
             releaseRequests(of: e.session)
+            endListening(e.session)
             respond(nil)
             return nil
 
@@ -105,9 +124,7 @@ public final class Store: ObservableObject {
             if e.agent != nil, s.state == .failed || s.state == .stopped { break }
 
             s.state = hasRequest(e.session) ? .needsYou : .working
-            // A Bash command says what it is; other details need the tool name.
-            let named = [e.tool, e.detail].compactMap { $0 }.joined(separator: ": ")
-            s.nowDoing = e.tool == "Bash" ? e.detail ?? named : named
+            s.nowDoing = activity(e)
 
         case .toolEnd:
             // A late tool of an ended turn must not revive it.
@@ -128,14 +145,27 @@ public final class Store: ObservableObject {
             s.state = e.kind == .error ? .failed : .stopped
             s.nowDoing = nil
             s.result = e.detail
+            endListening(e.session)
 
         case .permission, .question, .plan:
             s.state = .needsYou
+            // Some agents send no separate tool start before a permission.
+            if e.kind == .permission { s.nowDoing = activity(e) }
             sessions[e.session] = s
             let id = UUID()
 
+            guard e.canAnswer else {
+                respond(nil)
+                requests.append(PendingRequest(id: id, event: e, createdAt: now()) { _ in })
+                return nil
+            }
+
             requests.append(PendingRequest(id: id, event: e, createdAt: now(), respond: respond))
             return id
+
+        // Both return above.
+        case .attach, .stopListener:
+            break
         }
 
         sessions[e.session] = s
@@ -159,15 +189,17 @@ public final class Store: ObservableObject {
 
     /// The user clicked a button on request `id`'s own card.
     public func decide(_ id: UUID, _ d: Decision) {
-        guard let i = requests.firstIndex(where: { $0.id == id }) else { return }
+        guard let i = requests.firstIndex(where: { $0.id == id }), requests[i].event.canAnswer else { return }
 
         let r = requests.remove(at: i)
         r.respond(reply(d, to: r.event))
         settle(r.event.session)
     }
 
-    /// notch-hook disconnected before a reply (timeout, or the user answered in the terminal).
+    /// The sender closed before a reply (timeout, or the user answered in the terminal).
     public func connectionClosed(_ id: UUID) {
+        stopListeners = stopListeners.filter { $0.value.id != id }
+
         guard let i = requests.firstIndex(where: { $0.id == id }) else { return }
 
         let r = requests.remove(at: i)
@@ -182,10 +214,12 @@ public final class Store: ObservableObject {
         requests.removeAll { $0.event.session == session }
         for r in pending { r.respond(reply(.stop, to: r.event)) }
 
+        if let l = stopListeners.removeValue(forKey: session) { l.respond(reply(.stop, to: l.event)) }
+
         s.stopRequestedAt = now()
 
         // A refused request of the main thread ends the turn, and maybe no further event follows.
-        if pending.contains(where: { $0.event.agent == nil }) {
+        if refusalEndsTurn(s.source), pending.contains(where: { $0.event.agent == nil && $0.event.canAnswer }) {
             (s.updatedAt, s.state, s.nowDoing) = (now(), .stopped, nil)
         } else {
             s.state = .working
@@ -195,8 +229,9 @@ public final class Store: ObservableObject {
     }
 
     /// Before Jump: free pending requests so the agent shows its own prompt in the terminal.
+    /// A passive request stays: it still waits there.
     public func release(_ session: String) {
-        releaseRequests(of: session)
+        releaseRequests(of: session, keepingPassive: true)
         settle(session)
     }
 
@@ -205,6 +240,7 @@ public final class Store: ObservableObject {
         // Stop, then Clear: the agent must still stop.
         clearedStops[session] = sessions[session]?.stopRequestedAt
         releaseRequests(of: session)
+        endListening(session)
         sessions[session] = nil
     }
 
@@ -233,6 +269,49 @@ public final class Store: ObservableObject {
     private func endTurn(_ s: inout Session) {
         s.state = hasRequest(s.id) ? .needsYou : s.stopRequestedAt != nil ? .stopped : .done
         s.nowDoing = nil
+        endListening(s.id)
+    }
+
+    /// A Bash command says what it is; other details need the tool name.
+    private func activity(_ e: Event) -> String {
+        let named = [e.tool, e.detail].compactMap { $0 }.joined(separator: ": ")
+
+        return e.tool == "Bash" ? e.detail ?? named : named
+    }
+
+    /// Keeps the connection open until the user presses Stop. It does not create or change a session.
+    private func listen(_ e: Event, respond: @escaping (JSON?) -> Void) -> UUID? {
+        endListening(e.session)
+
+        if sessions[e.session]?.stopRequestedAt != nil {
+            respond(reply(.stop, to: e))
+            return nil
+        }
+
+        let listener = PendingRequest(id: UUID(), event: e, createdAt: now(), respond: respond)
+        stopListeners[e.session] = listener
+
+        return listener.id
+    }
+
+    private func endListening(_ session: String) {
+        stopListeners.removeValue(forKey: session)?.respond(nil)
+    }
+
+    /// A passive request was answered in the terminal when its agent moves on.
+    private func dropPassiveRequests(before e: Event) {
+        let endsTurn: Set<EventKind> = [.turnEnd, .sessionEnd, .prompt, .error, .interrupted, .idle]
+        let all = e.agent == nil && endsTurn.contains(e.kind)
+
+        func answered(_ r: PendingRequest) -> Bool {
+            r.event.session == e.session && !r.event.canAnswer && (all || r.event.agent == e.agent)
+        }
+
+        // Check first: a removal that removes nothing still redraws the Panel.
+        guard requests.contains(where: answered) else { return }
+
+        requests.removeAll(where: answered)
+        settle(e.session)
     }
 
     private func hasRequest(_ session: String) -> Bool {
@@ -244,15 +323,21 @@ public final class Store: ObservableObject {
         return kill(pid, 0) != 0 && errno == ESRCH
     }
 
+    private func refusalEndsTurn(_ source: String) -> Bool {
+        adapters[source]?.refusalEndsTurn ?? true
+    }
+
     private func reply(_ d: Decision, to e: Event) -> JSON? {
         adapters[e.source]?.reply(d, to: e)
     }
 
-    private func releaseRequests(of session: String) {
-        for r in requests where r.event.session == session {
-            r.respond(nil)
+    private func releaseRequests(of session: String, keepingPassive: Bool = false) {
+        func released(_ r: PendingRequest) -> Bool {
+            r.event.session == session && (r.event.canAnswer || !keepingPassive)
         }
-        requests.removeAll { $0.event.session == session }
+
+        for r in requests.filter(released) { r.respond(reply(.release, to: r.event)) }
+        requests.removeAll(where: released)
     }
 
     private func settle(_ session: String) {

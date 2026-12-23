@@ -5,6 +5,7 @@ import NotchmeCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store = Store()
     private lazy var intake = HookIntake(store: store)
+    private lazy var openCode = OpenCodeClient(intake: intake)
     private lazy var panel = PanelController(store: store)
     private lazy var statusMenu: StatusMenu = StatusMenu(
         onReinstall: { [weak self] in self?.install() },
@@ -24,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSLog("Notchme: Socket failed to start: \(error)")
         }
         self.server = server
+        openCode.start()
 
         pruneTimer = Timer.scheduledTimer(withTimeInterval: Config.pruneInterval, repeats: true) { [store] _ in
             Task { @MainActor in store.prune() }

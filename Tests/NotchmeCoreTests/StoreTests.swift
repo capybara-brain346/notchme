@@ -76,6 +76,21 @@ struct StoreTests {
         #expect(store.sessions["echo:1"]?.state == .working)
     }
 
+    @Test func stopOfCodexHoldsUntilCodexEndsItsTurn() {
+        let store = Store()
+        func send(_ kind: EventKind) -> SessionState? {
+            store.receive(Event(session: "codex:1", source: "codex", kind: kind)) { _ in }
+            return store.sessions["codex:1"]?.state
+        }
+
+        #expect(send(.permission) == .needsYou)
+        store.stop("codex:1")
+        #expect(store.sessions["codex:1"]?.state == .working)       // Codex goes on after a refusal
+        #expect(send(.toolStart) == .working)
+        #expect(send(.toolEnd) == .working)
+        #expect(send(.turnEnd) == .stopped)
+    }
+
     @Test func stopOfASubagentKeepsTheMainThreadStoppable() {
         var sent: [JSON?] = []
         var sub = ev(.toolStart)
@@ -167,7 +182,7 @@ struct StoreTests {
 
         store.prune()
 
-        #expect(sent == [nil])
+        #expect(sent == [.string("release")])
         #expect(store.requests.isEmpty)
         #expect(store.sessions.isEmpty)
     }
@@ -200,5 +215,68 @@ struct StoreTests {
         store.receive(sub) { sent.append($0) }
         #expect(sent == [.string("stop"), nil])
         #expect(store.sessions["echo:1"]?.state == .failed)
+    }
+
+    @Test func passiveRequestIsAnsweredAtOnceAndOnlyTheAgentRemovesIt() {
+        var sent: [JSON?] = []
+        var e = ev(.question)
+        e.canAnswer = false
+        #expect(store.receive(e) { sent.append($0) } == nil)
+        #expect(sent == [nil])
+
+        // Neither a card button nor Jump answers it: the terminal still waits.
+        store.decide(store.requests[0].id, .allow)
+        store.release("echo:1")
+        #expect(store.requests.count == 1)
+        #expect(store.sessions["echo:1"]?.state == .needsYou)
+
+        var sub = ev(.toolEnd)
+        sub.agent = "a1"
+        store.receive(sub) { _ in }
+        #expect(store.requests.count == 1)
+
+        store.receive(ev(.toolEnd)) { _ in }
+        #expect(store.requests.isEmpty)
+        #expect(store.sessions["echo:1"]?.state == .working)
+
+        store.receive(e) { _ in }
+        store.receive(ev(.turnEnd)) { _ in }
+        #expect(store.requests.isEmpty)
+        #expect(store.sessions["echo:1"]?.state == .done)
+    }
+
+    @Test func stopListenerGetsTheStopAndATurnEndReleasesIt() {
+        var sent: [JSON?] = []
+        store.receive(ev(.stopListener)) { sent.append($0) }
+        #expect(store.sessions.isEmpty)
+
+        store.receive(ev(.prompt)) { _ in }
+        store.receive(ev(.stopListener)) { sent.append($0) }        // a newer one releases the older
+        #expect(sent == [nil])
+
+        store.stop("echo:1")
+        #expect(sent == [nil, .string("stop")])
+        store.receive(ev(.stopListener)) { sent.append($0) }        // the stop is already pending
+        #expect(sent == [nil, .string("stop"), .string("stop")])
+
+        store.receive(ev(.prompt)) { _ in }
+        store.receive(ev(.stopListener)) { sent.append($0) }
+        store.receive(ev(.turnEnd)) { _ in }
+        #expect(sent.count == 4 && sent[3] == nil)
+    }
+
+    @Test func attachNeverChangesAStateAndKeepsATerminalWithoutPid() {
+        var attach = ev(.attach)
+        attach.title = "Login fix"
+        attach.process.tty = "/dev/ttys004"
+        store.receive(attach) { _ in }
+        #expect(store.sessions["echo:1"]?.state == .done)
+        #expect(store.sessions["echo:1"]?.title == "Login fix")
+
+        store.receive(ev(.toolStart)) { _ in }
+        store.receive(ev(.attach)) { _ in }
+
+        #expect(store.sessions["echo:1"]?.state == .working)
+        #expect(store.sessions["echo:1"]?.process.tty == "/dev/ttys004")
     }
 }

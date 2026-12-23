@@ -8,6 +8,8 @@ public struct ClaudeAdapter: Adapter {
         guard let session = HookPayload.session(msg), let kind = HookPayload.kinds[HookPayload.name(msg)] else { return nil }
 
         var e = HookPayload.base(msg, session, kind)
+        // Only Claude transcripts hold titles.
+        e.transcript = msg.payload.first("transcript_path")
 
         switch kind {
         case .sessionStart:
@@ -49,7 +51,7 @@ public struct ClaudeAdapter: Adapter {
             return nil
 
         case .deny:
-            return decision("deny")
+            return HookOutput.permission("deny")
 
         case .allow:
             return allow(request)
@@ -58,7 +60,7 @@ public struct ClaudeAdapter: Adapter {
             // Echo Claude's own "don't ask again" rules; without them a plain allow is all we can safely say.
             guard request.kind == .permission, !request.suggestions.isEmpty else { return allow(request) }
 
-            return decision("allow", ["updatedPermissions": .array(request.suggestions)])
+            return HookOutput.permission("allow", ["updatedPermissions": .array(request.suggestions)])
 
         case .answer(let chosen):
             guard request.kind == .question, var input = request.input?.object else { return allow(request) }
@@ -70,17 +72,16 @@ public struct ClaudeAdapter: Adapter {
             }
 
             input["answers"] = .object(answers)
-            return decision("allow", ["updatedInput": .object(input)])
+            return HookOutput.permission("allow", ["updatedInput": .object(input)])
 
         case .stop:
             var out: [String: JSON] = ["continue": false, "stopReason": .string(Config.stopReason)]
 
             // continue:false alone does not block the tool call or the request in hand.
             if request.kind == .toolStart {
-                out["hookSpecificOutput"] = ["hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                             "permissionDecisionReason": .string(Config.stopReason)]
+                out.merge(HookOutput.denyToolUse(Config.stopReason).object ?? [:]) { $1 }
             } else if request.isRequest {
-                out.merge(decision("deny", ["interrupt": true]).object ?? [:]) { $1 }
+                out.merge(HookOutput.permission("deny", ["interrupt": true]).object ?? [:]) { $1 }
             }
 
             return .object(out)
@@ -91,14 +92,8 @@ public struct ClaudeAdapter: Adapter {
 
     /// Plan approval echoes the original input: the plan is accepted as shown.
     private func allow(_ request: Event) -> JSON {
-        guard request.kind == .plan, let input = request.input else { return decision("allow") }
+        guard request.kind == .plan, let input = request.input else { return HookOutput.permission("allow") }
 
-        return decision("allow", ["updatedInput": input])
-    }
-
-    private func decision(_ behavior: String, _ extra: [String: JSON] = [:]) -> JSON {
-        let d = ["behavior": JSON.string(behavior)].merging(extra) { $1 }
-
-        return ["hookSpecificOutput": ["hookEventName": "PermissionRequest", "decision": .object(d)]]
+        return HookOutput.permission("allow", ["updatedInput": input])
     }
 }

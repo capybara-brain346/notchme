@@ -1,7 +1,7 @@
 <div align="center">
 <img src="web/src/app/icon.svg" alt="Notchme logo" width="64" height="64">
 <h1>Notchme</h1>
-<p><strong>Answer Claude Code from the notch of your Mac.</strong></p>
+<p><strong>Answer your coding agents from the notch of your Mac.</strong></p>
 <p>
 <a href="https://github.com/capybara-brain346/notchme/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/capybara-brain346/notchme?include_prereleases"></a>
 <a href="#install"><img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-0a66ff"></a>
@@ -9,20 +9,20 @@
 <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/capybara-brain346/notchme"></a>
 <a href="https://github.com/capybara-brain346/notchme/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/capybara-brain346/notchme"></a>
 </p>
-<p>A notch control panel for Claude Code. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
+<p>A notch control panel for Claude Code, Codex, Gemini CLI, OpenCode and Pi. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
 <p><a href="https://notchme.xyz">notchme.xyz</a> has a live demo of the notch that you can try in your browser.</p>
 <p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="LICENSE">MIT license</a></p>
 </div>
 
 ## What is Notchme?
 
-Notchme is a free, open source (MIT) macOS app that shows your Claude Code sessions in the notch. When Claude asks for a permission, asks a question or proposes a plan, the panel opens and you answer there. On a Mac without a notch, it sits at the top center of the screen.
+Notchme is a free, open source (MIT) macOS app that shows the sessions of your coding agents in the notch. When an agent asks for a permission, asks a question or proposes a plan, the panel opens. You answer there, or jump to the terminal if the agent takes answers only there. On a Mac without a notch, it sits at the top center of the screen.
 
 | You want to | Use |
 | --- | --- |
 | See which session needs you | The icons and counts in the notch |
 | Approve or refuse a command | Allow, Deny or Always allow |
-| Answer a question from Claude | Pick one option or several, or type your own answer |
+| Answer a question from an agent | Pick one option or several, or type your own answer |
 | Review a plan | Approve or Keep planning |
 | Go to the terminal of a session | Jump |
 | End a session that runs too long | Stop, then Kill if Stop has no effect |
@@ -45,7 +45,28 @@ To install a beta, give its tag:
 curl -fsSL https://notchme.xyz/install.sh | sh -s v0.1.0-beta.1
 ```
 
-On the first start, Notchme adds its hooks to `~/.claude/settings.json`. Start a Claude Code session, and it shows in the notch.
+On each start, Notchme adds its hooks to the agents that it finds on your Mac. Start a session, and it shows in the notch.
+
+## Agents
+
+| | Claude Code | Codex | Gemini CLI | OpenCode 2.x | Pi |
+| --- | --- | --- | --- | --- | --- |
+| Session states, last message, Jump | Yes | Yes | Yes | Yes | Yes |
+| Allow and Deny | Yes | Yes | In the terminal | Yes | Yes, if you turn it on |
+| Always allow | Yes | No | In the terminal | Yes | Until Pi quits |
+| Answer questions | Yes | In the terminal | In the terminal | Yes | In the terminal |
+| Approve plans | Yes | In the terminal | In the terminal | No plan request | No plan request |
+| Task progress | Yes | Yes | Yes | Yes, if its todo tool is on | No |
+| Stop | At the next event | Refuses the next tools | At the next tool | At once | At once |
+| Kill | Yes | Not with the shared Codex service | Yes | No: one service runs all sessions | Yes |
+| Notchme writes to | `~/.claude/settings.json` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.config/opencode/plugins/notchme/` | `~/.pi/agent/extensions/notchme/` |
+
+"In the terminal" means that the agent takes the answer only there. The panel then shows what the agent waits for, and a **Jump** button.
+
+- **Codex** runs new hooks only after you trust them. Start Codex and trust the Notchme hooks in the prompt, or run `/hooks`. The menu bar item shows a reminder until you do. Codex does not tell Notchme about its plan prompt.
+- **Gemini CLI** runs hooks only in folders that you trust. It sends no event when you press Esc, so the session stays "Working" until your next prompt.
+- **OpenCode**: Notchme talks to the local OpenCode service. Sessions of `opencode serve` and `opencode --standalone` do not show. Jump needs the terminal plugin, which OpenCode loads by itself.
+- **Pi** has no permission prompts. To get them, choose **Pi approvals** in the menu bar item: dangerous commands, all commands and file changes, or all tools. The default is off. While Notchme is not running, Pi runs these tools without a question.
 
 ## Answer from the notch
 
@@ -73,41 +94,50 @@ The images show sample sessions from the demo on [notchme.xyz](https://notchme.x
 ## Jump, Stop and Kill
 
 - **Jump** brings the terminal of the session to the front. It supports cmux, tmux, iTerm2, Terminal, WezTerm, kitty and Ghostty, and sessions of the Claude desktop app.
-- **Stop** ends the session at its next event.
+- **Stop** ends the turn, or refuses each next tool until the agent ends it. See [Agents](#agents) for how fast each agent stops.
 - **Kill** shows only if Stop had no effect after 10 seconds. It ends the process after you confirm.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Claude["Claude Code"]
+  Hooks["Claude Code, Codex,<br/>Gemini CLI"]
+  Ext["Pi extension,<br/>OpenCode plugin"]
+  Service["OpenCode service"]
   Hook["notch-hook"]
 
   subgraph App["Notchme.app"]
-    Socket["Socket"] --> Adapter["Adapter"] --> Store["Store<br/>memory only"] --> Panel["Panel"]
+    Socket["Socket"] --> Adapter["Adapter<br/>one per agent"]
+    Client["OpenCodeClient"] --> Adapter
+    Adapter --> Store["Store<br/>memory only"] --> Panel["Panel"]
   end
 
   You["You"]
 
-  Claude -- "hook event, JSON on stdin" --> Hook
+  Hooks -- "hook event, JSON on stdin" --> Hook
+  Ext -- "event, JSON on stdin" --> Hook
   Hook -- "one JSON line" --> Socket
+  Service -- "event stream" --> Client
   You -- "click" --> Panel
-  Panel -- "answer" --> Socket
+  Panel -- "answer" --> Adapter
   Socket -- "reply" --> Hook
-  Hook -- "decision on stdout" --> Claude
+  Hook -- "decision on stdout" --> Hooks
+  Hook -- "decision on stdout" --> Ext
+  Client -- "HTTP reply" --> Service
 
   classDef agent fill:#ffe8cc,stroke:#e8590c,color:#7a2e06
   classDef app fill:#dbe4ff,stroke:#4263eb,color:#1c2a6b
   classDef user fill:#d3f9d8,stroke:#2f9e44,color:#1b5e2b
-  class Claude,Hook agent
-  class Socket,Adapter,Store,Panel app
+  class Hooks,Ext,Service,Hook agent
+  class Socket,Client,Adapter,Store,Panel app
   class You user
 ```
 
-- Claude Code calls `notch-hook` for each event. For a permission request, `notch-hook` waits for your answer.
-- The socket is local, and only your macOS user can open it.
+- An agent calls `notch-hook` for each event. For a permission request, `notch-hook` waits for your answer.
+- The socket is local, and only your macOS user can open it. OpenCodeClient connects only to a service on this Mac.
 - Only a click on the buttons of a request answers it.
-- If Notchme is not running, `notch-hook` prints nothing and Claude Code works as before.
+- If Notchme is not running, `notch-hook` prints nothing and the agents work as before.
+- To add an agent, add an Adapter, an icon, and its entries in `Config.agents` and `Config.installSpecs`.
 
 Notchme is ad-hoc signed and not notarized by Apple.
 
@@ -123,11 +153,13 @@ scripts/build-app.sh
 open dist/Notchme.app
 ```
 
+To try OpenCode without a model, run `python3 scripts/fake-opencode.py <home>` with an empty folder as `<home>`. It plays each card type. Then start the app with `CFFIXED_USER_HOME=<home>`. `scripts/test-pi-extension.mjs` checks the Pi extension with a fake Pi.
+
 ## FAQ
 
 ### Which agents does Notchme support?
 
-Version 1 supports Claude Code only.
+Claude Code, Codex, Gemini CLI, OpenCode 2.x and Pi. See [Agents](#agents) for what each one can do.
 
 ### Does it work on a Mac without a notch?
 
@@ -135,7 +167,7 @@ Yes. Notchme shows at the top center of the screen and opens the same way.
 
 ### How do I uninstall it?
 
-Choose **Uninstall hooks** in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries from your Claude Code settings.
+Choose **Uninstall hooks** in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries and files from the settings of your agents.
 
 ### Is it free?
 
