@@ -6,7 +6,8 @@ enum HookPayload {
     static let kinds: [String: EventKind] = [
         "sessionstart": .sessionStart, "sessionend": .sessionEnd, "userpromptsubmit": .prompt,
         "pretooluse": .toolStart, "posttooluse": .toolEnd, "posttoolusefailure": .toolEnd,
-        "stop": .turnEnd, "stopfailure": .error, "interrupt": .interrupted, "permissionrequest": .permission,
+        "stop": .turnEnd, "subagentstop": .turnEnd, "stopfailure": .error, "interrupt": .interrupted,
+        "permissionrequest": .permission,
         "notification": .idle,
         // Gemini.
         "beforeagent": .prompt, "afteragent": .turnEnd, "beforetool": .toolStart, "aftertool": .toolEnd,

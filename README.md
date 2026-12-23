@@ -45,7 +45,7 @@ To install a beta, give its tag:
 curl -fsSL https://notchme.xyz/install.sh | sh -s v0.1.0-beta.1
 ```
 
-On each start, Notchme adds its hooks to the agents that it finds on your Mac. If you install an agent while Notchme runs, Notchme adds the hooks within a minute. Start a new session, and it shows in the notch.
+On each start, Notchme adds its hooks to the agents that it finds on your Mac. While it runs, it checks them each minute. It adds the hooks of a new agent, and puts back a hook that another program removed. **Uninstall hooks** stops this. Start a new session, and it shows in the notch.
 
 ## Agents
 
@@ -63,11 +63,11 @@ On each start, Notchme adds its hooks to the agents that it finds on your Mac. I
 
 "In the terminal" means that the agent takes the answer only there. The panel then shows what the agent waits for, and a **Jump** button.
 
-- **Codex** runs new hooks only after you trust them. Start Codex and trust the Notchme hooks in the prompt, or run `/hooks`. The menu bar item shows a reminder until you do. Codex does not tell Notchme about its plan prompt.
+- **Codex** runs new hooks only after you trust them. Start Codex and trust the Notchme hooks in the prompt, or run `/hooks`. The menu bar item and the panel show a reminder until you do. While a permission request waits in the panel, Codex shows no prompt in its terminal. **Jump** moves the prompt there. Codex does not tell Notchme about its plan prompt.
 - **Gemini CLI** runs hooks only in folders that you trust. It sends no event when you press Esc, so the session stays "Working" until your next prompt.
 - **Antigravity CLI** sends no event for a permission prompt, so the panel cannot show that one waits: the session stays "Working". A session shows after its first prompt. Sessions on the shared server (`agy --server`) have no Jump and no Kill.
 - **OpenCode**: Notchme talks to the local OpenCode service. Sessions of `opencode serve` and `opencode --standalone` do not show. Jump needs the terminal plugin, which OpenCode loads by itself.
-- **Pi** has no permission prompts. To get them, choose **Pi approvals** in the menu bar item: dangerous commands, all commands and file changes, or all tools. The default is off. While Notchme is not running, Pi runs these tools without a question.
+- **Pi** has no permission prompts. To get them, choose **Pi approvals** in the menu bar item: dangerous commands, all commands and file changes, or all tools. The default is off. Until you make a choice, the panel shows a reminder. While Notchme is not running, Pi runs these tools without a question.
 
 ## Answer from the notch
 

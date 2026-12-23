@@ -4,6 +4,9 @@ public enum InstallResult: Equatable, Sendable {
     case installed, unchanged, removed
     case skipped(String)     // agent not found on this Mac
     case failed(String)      // e.g. invalid JSON: file left as it was
+
+    /// Our hooks or file are in place.
+    public var isInstalled: Bool { self == .installed || self == .unchanged }
 }
 
 struct InstallError: Error {
@@ -23,13 +26,16 @@ public enum Installer {
         run(home: home, install: true)
     }
 
-    /// Try again for the agents that `results` skipped: the user can install an agent while the app runs.
-    public static func installSkipped(
-        in results: [String: InstallResult],
+    /// Run again for every agent in `results`: another program can remove a hook, and the user can install an agent
+    /// while the app runs. Empty `results` (after an uninstall) installs nothing.
+    public static func repair(
+        _ results: [String: InstallResult],
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> [String: InstallResult] {
-        let specs = Config.installSpecs.filter {
-            if case .skipped = results[$0.source] { true } else { false }
+        let specs = Config.installSpecs.filter { spec in
+            // An empty file can be another program in the middle of a write: leave it until the next run.
+            let size = try? home.appendingPathComponent(spec.path).resourceValues(forKeys: [.fileSizeKey]).fileSize
+            return results[spec.source] != nil && size != 0
         }
 
         return results.merging(run(specs, home: home, install: true)) { $1 }

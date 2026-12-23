@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store = Store()
     private lazy var intake = HookIntake(store: store)
     private lazy var openCode = OpenCodeClient(intake: intake)
-    private lazy var panel = PanelController(store: store)
+    private lazy var panel = PanelController(store: store) { [weak self] in self?.notices() ?? [] }
     private lazy var statusMenu: StatusMenu = StatusMenu(
         onReinstall: { [weak self] in self?.install() },
         onUninstall: { [weak self] in self?.uninstall() }
@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pruneTimer = Timer.scheduledTimer(withTimeInterval: Config.pruneInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.store.prune()
-                self?.installNewAgents()
+                self?.repair()
             }
         }
         panel.show()
@@ -43,25 +43,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func install() {
-        // notch-hook sits next to this executable (app bundle: Contents/MacOS, dev: .build/debug).
-        if let dir = Bundle.main.executableURL?.deletingLastPathComponent() {
-            do { try Installer.installHookBinary(from: dir.appendingPathComponent("notch-hook")) }
-            catch { NSLog("Notchme: cannot install notch-hook: \(error)") }
-        }
+        installHookBinary()
         installResults = Installer.installAll()
         statusMenu.update(installResults)
     }
 
-    private func installNewAgents() {
-        let results = Installer.installSkipped(in: installResults)
+    private func repair() {
+        // Empty after an uninstall: nothing must come back.
+        guard !installResults.isEmpty else { return }
+
+        installHookBinary()
+
+        let results = Installer.repair(installResults)
         guard results != installResults else { return }
 
         installResults = results
         statusMenu.update(results)
     }
 
+    private func installHookBinary() {
+        // notch-hook sits next to this executable (app bundle: Contents/MacOS, dev: .build/debug).
+        guard let dir = Bundle.main.executableURL?.deletingLastPathComponent() else { return }
+
+        do { try Installer.installHookBinary(from: dir.appendingPathComponent("notch-hook")) }
+        catch { NSLog("Notchme: cannot install notch-hook: \(error)") }
+    }
+
+    /// What the Panel says about agents that are installed but cannot work. Reads files.
+    private func notices() -> [String] {
+        var notices: [String] = []
+
+        if installResults["codex"]?.isInstalled == true, !CodexTrust.isTrusted() {
+            notices.append(Config.codexTrustNotice)
+        }
+
+        // Only without a choice: a user who chose "Off" knows.
+        if installResults["pi"]?.isInstalled == true, UserDefaults.standard.object(forKey: Config.piGateKey) == nil {
+            notices.append(Config.piApprovalsNotice)
+        }
+
+        return notices
+    }
+
     private func uninstall() {
-        installResults = [:] // no skipped agents: the timer must not install again after an uninstall
+        installResults = [:] // the timer must not install again after an uninstall
         statusMenu.update(Installer.uninstallAll())
     }
 }

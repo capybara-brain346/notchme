@@ -17,6 +17,9 @@ final class PanelUI: ObservableObject {
     /// Whether the pointer is on the black right now; the PanelController knows.
     var pointerInside: () -> Bool = { false }
 
+    /// Lines about agents that cannot work; the AppDelegate knows. Reads files: ask once per open.
+    var notices: () -> [String] = { [] }
+
     private var areas: Set<Area> = []
     private var collapseTask: Task<Void, Never>?
     private var collapseAt: ContinuousClock.Instant?   // set while a collapse is pending

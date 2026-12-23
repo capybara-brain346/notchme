@@ -33,6 +33,8 @@ public enum Config {
     public static let blockingHookTimeout = 86400
     /// Timeout written into agent configs for non-blocking events (seconds).
     public static let nonBlockingHookTimeout = 5
+    /// Codex caps SessionEnd and Interrupt hooks at this, and warns at each start about a longer one (seconds).
+    public static let codexCappedHookTimeout = 3
 
     /// The Claude desktop app sets this to its own session id ("local_<uuid>").
     public static let claudeDesktopSessionKey = "CLAUDE_CODE_HOST_SESSION_ID"
@@ -53,6 +55,12 @@ public enum Config {
     public static let killOfferDelay: TimeInterval = 10
     /// SIGTERM, then SIGKILL after this long.
     public static let killGrace: TimeInterval = 3
+
+    // MARK: Notices
+
+    /// An installed agent that cannot work: shown in the Panel, the Codex one in the menu bar item too.
+    public static let codexTrustNotice = "Codex: run /hooks in Codex to trust Notchme"
+    public static let piApprovalsNotice = "Pi: approvals are off. Turn them on in the menu bar item."
 
     // MARK: Pi approvals
 
@@ -288,16 +296,19 @@ extension Config {
     public static let antigravityHookGroup = "notchme"
 
     /// Only permission requests block. Never a plain tool event: that would stall every tool call.
-    private static func events(_ names: [String], blocking: Set<String> = [], flat: Set<String> = []) -> [HookEvent] {
+    private static func events(_ names: [String], blocking: Set<String> = [], flat: Set<String> = [],
+                               capped: Set<String> = []) -> [HookEvent] {
         names.map { name in
-            let timeout = blocking.contains(name) ? blockingHookTimeout : nonBlockingHookTimeout
+            let short = capped.contains(name) ? codexCappedHookTimeout : nonBlockingHookTimeout
+            let timeout = blocking.contains(name) ? blockingHookTimeout : short
             return HookEvent(name: name, timeout: timeout, blocks: blocking.contains(name), flat: flat.contains(name))
         }
     }
 
     /// "Interrupt" needs Claude Code 2.1.335: an older version warns about the unknown hook name.
     private static let claudeEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
-                                       "PermissionRequest", "Notification", "Stop", "StopFailure", "Interrupt", "SessionEnd"]
+                                       "PermissionRequest", "Notification", "Stop", "StopFailure", "SubagentStop", "Interrupt",
+                                       "SessionEnd"]
 
     private static let codexEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostModelRequest",
                                       "PermissionRequest", "Stop", "Interrupt", "SessionEnd"]
@@ -312,7 +323,7 @@ extension Config {
                     format: .hooks(events(claudeEvents, blocking: ["PermissionRequest"]))),
         // Codex refuses a hooks.json with top-level keys other than "description" and "hooks".
         InstallSpec(source: "codex", detect: ".codex", path: ".codex/hooks.json",
-                    format: .hooks(events(codexEvents, blocking: ["PermissionRequest"]))),
+                    format: .hooks(events(codexEvents, blocking: ["PermissionRequest"], capped: ["SessionEnd", "Interrupt"]))),
         InstallSpec(source: "gemini", detect: ".gemini", path: ".gemini/settings.json",
                     format: .hooks(events(geminiEvents, blocking: []), unit: .milliseconds)),
         // Antigravity wraps only the handlers of tool events in a matcher group.

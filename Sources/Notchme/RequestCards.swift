@@ -94,6 +94,12 @@ private struct PermissionBody: View {
                 TextBox(text: d, font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
             }
 
+            if request.event.holdsPrompt, let name = Config.agent(request.event.source)?.name {
+                Text("\(name) shows no prompt in its terminal until you answer here. Jump moves the prompt there.")
+                    .font(Theme.font(Config.smallFontSize))
+                    .foregroundStyle(Theme.secondary)
+            }
+
             RequestFooter(request: request, store: store) {
                 Button("Deny") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
 

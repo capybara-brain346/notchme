@@ -30,13 +30,14 @@ final class PanelController {
             || abs(mouse.x - geometry.centerX) <= (geometry.notchWidth ?? 0) / 2
     }
 
-    init(store: Store) {
+    init(store: Store, notices: @escaping () -> [String]) {
         let root = PanelRoot(store: store, ui: ui) { [weak self] size in self?.contentResized(to: size) }
         let hostingView = FirstMouseHostingView(rootView: root)
         // The content must not resize the window.
         hostingView.sizingOptions = []
         panel.contentView = hostingView
         ui.pointerInside = { [weak self] in self?.pointerOnContent ?? false }
+        ui.notices = notices
 
         // NSScreen.screens lags behind this notification, so read it again a moment later.
         screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in

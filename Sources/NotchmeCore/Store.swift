@@ -62,7 +62,7 @@ public final class Store: ObservableObject {
     @discardableResult
     public func receive(_ e: Event, respond: @escaping (JSON?) -> Void) -> UUID? {
         if e.kind == .stopListener { return listen(e, respond: respond) }
-        if e.kind != .attach { dropPassiveRequests(before: e) }
+        if e.kind != .attach { dropPassedRequests(by: e) }
 
         // The end of a subagent says nothing about the turn of the main thread.
         if e.agent != nil, [.turnEnd, .error, .interrupted, .idle].contains(e.kind) {
@@ -298,20 +298,48 @@ public final class Store: ObservableObject {
         stopListeners.removeValue(forKey: session)?.respond(nil)
     }
 
-    /// A passive request was answered in the terminal when its agent moves on.
-    private func dropPassiveRequests(before e: Event) {
+    /// Drop the requests that the agent moved past: it got its answer in the terminal or in its app.
+    /// A passive one goes when its agent moves on; an answerable one when its turn or its own tool call ends.
+    /// A later event is never read as allow or deny: the reply is a release.
+    /// shortcut: Claude sends no event for a call that the user denied in Claude, so that card stays until the turn ends.
+    private func dropPassedRequests(by e: Event) {
         let endsTurn: Set<EventKind> = [.turnEnd, .sessionEnd, .prompt, .error, .interrupted, .idle]
         let all = e.agent == nil && endsTurn.contains(e.kind)
 
-        func answered(_ r: PendingRequest) -> Bool {
-            r.event.session == e.session && !r.event.canAnswer && (all || r.event.agent == e.agent)
+        func passed(_ r: PendingRequest) -> Bool {
+            guard r.event.session == e.session else { return false }
+
+            let sameAgent = r.event.agent == e.agent
+            if !r.event.canAnswer { return all || sameAgent }
+            guard sameAgent else { return false }
+
+            switch e.kind {
+            case .turnEnd, .error, .interrupted, .prompt:
+                return true
+
+            // Identical calls all go: which one ended is unknown, and the agent still shows its own prompt.
+            case .toolEnd:
+                return r.event.tool != nil && r.event.tool == e.tool && sameCall(r.event, e)
+
+            default:
+                return false
+            }
         }
 
         // Check first: a removal that removes nothing still redraws the Panel.
-        guard requests.contains(where: answered) else { return }
+        guard requests.contains(where: passed) else { return }
 
-        requests.removeAll(where: answered)
+        releaseRequests(where: passed)
         settle(e.session)
+    }
+
+    /// Claude changes the input after the answer: it adds the answers to a question and empties a plan.
+    private func sameCall(_ request: Event, _ end: Event) -> Bool {
+        switch request.kind {
+        case .question: request.input?["questions"] == end.input?["questions"]
+        case .plan: true
+        default: request.input == end.input
+        }
     }
 
     private func hasRequest(_ session: String) -> Bool {
@@ -332,10 +360,11 @@ public final class Store: ObservableObject {
     }
 
     private func releaseRequests(of session: String, keepingPassive: Bool = false) {
-        func released(_ r: PendingRequest) -> Bool {
-            r.event.session == session && (r.event.canAnswer || !keepingPassive)
-        }
+        releaseRequests { $0.event.session == session && ($0.event.canAnswer || !keepingPassive) }
+    }
 
+    /// The reply of a passive request goes nowhere.
+    private func releaseRequests(where released: (PendingRequest) -> Bool) {
         for r in requests.filter(released) { r.respond(reply(.release, to: r.event)) }
         requests.removeAll(where: released)
     }

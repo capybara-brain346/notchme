@@ -1,0 +1,7 @@
+{"hook": 99196, "payload": {"session_id": "s1", "hook_event_name": "SessionStart", "permission_mode": "default", "source": "startup"}}
+{"hook": 99231, "payload": {"session_id": "s1", "hook_event_name": "UserPromptSubmit", "permission_mode": "default", "prompt": "make a file"}}
+{"hook": 99249, "payload": {"session_id": "s1", "hook_event_name": "PreToolUse", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "touch lab-330007930.txt"}, "tool_use_id": "c43700414"}}
+{"hook": 99247, "payload": {"kind": "sampling", "session_id": "s1", "hook_event_name": "PostModelRequest", "status": "completed"}}
+{"hook": 99253, "payload": {"session_id": "s1", "hook_event_name": "PermissionRequest", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "touch lab-330007930.txt", "description": "needs it", "sandbox_permissions": "require_escalated"}}}
+{"hook": 99253, "closed": true}
+{"hook": 99338, "payload": {"session_id": "s1", "hook_event_name": "Interrupt", "permission_mode": "default"}}

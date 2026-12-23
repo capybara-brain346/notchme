@@ -90,6 +90,7 @@ public struct Event: Sendable {
     public var title: String? = nil         // session title that the agent gives; it wins over the prompt
     public var canAnswer: Bool = true       // false: a "passive" request, the agent can be answered only in its terminal
     public var canAlwaysAllow: Bool = true  // false: no "Always allow" button
+    public var holdsPrompt: Bool = false    // true: the agent shows no prompt of its own while the request waits here
 
     public init(session: String, source: String, kind: EventKind, tool: String? = nil, detail: String? = nil,
                 cwd: String? = nil, process: AgentProcess = AgentProcess(), input: JSON? = nil,

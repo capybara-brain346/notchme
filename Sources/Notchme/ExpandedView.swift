@@ -9,6 +9,9 @@ struct ExpandedView: View {
     @LocalState private var order: [String]
     /// The pending requests the list takes clicks for; nil right after a change.
     @LocalState private var armed: [UUID]?
+    /// Read once, when the Panel opens.
+    @LocalState private var notices: [String] = []
+    @LocalState private var noticesHeight: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(store: Store, ui: PanelUI) {
@@ -33,11 +36,11 @@ struct ExpandedView: View {
     }
 
     private var listMaxHeight: CGFloat {
-        Config.expandedMaxHeight - ui.geometry.menuBarHeight - 2 * Config.expandedPadding
+        Config.expandedMaxHeight - ui.geometry.menuBarHeight - 2 * Config.expandedPadding - noticesHeight
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             if store.sessions.isEmpty {
                 Text("No agent sessions")
                     .font(Theme.font(Config.bodyFontSize))
@@ -49,8 +52,11 @@ struct ExpandedView: View {
                 // Compared here, not set in onChange, so the block applies in the same update as the change.
                 list.allowsHitTesting(armed == requestIDs)
             }
+
+            noticeLines.onGeometryChange(for: CGFloat.self, of: \.size.height) { noticesHeight = $0 }
         }
         .padding(Config.expandedPadding)
+        .onAppear { notices = ui.notices() }
         // Sessions that arrive while open go to the end, in the order they came.
         .onChange(of: Set(store.sessions.keys)) { _, ids in order += ids.subtracting(order).sorted() }
         // Also blocks when the requests return to an earlier list.
@@ -59,6 +65,19 @@ struct ExpandedView: View {
             try? await Task.sleep(for: .seconds(Config.requestArmDelay))
             if !Task.isCancelled { armed = requestIDs }
         }
+    }
+
+    private var noticeLines: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(notices, id: \.self) { notice in
+                Text(notice)
+                    .font(Theme.font(Config.smallFontSize))
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.horizontal, Config.rowPadding)
+                    .padding(.vertical, Config.expandedPadding)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var list: some View {

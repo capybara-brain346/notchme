@@ -43,7 +43,7 @@ struct InstallerTests {
     }
 
     @Test func claudeAddsTheTurnEndHooksAndDropsAnOldEntryOfOurs() throws {
-        let old = #"{"hooks":{"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"/old/notch-hook --source claude"}]}]}}"#
+        let old = #"{"hooks":{"SubagentStart":[{"matcher":"","hooks":[{"type":"command","command":"/old/notch-hook --source claude"}]}]}}"#
         let file = try make(".claude", file: "settings.json", text: old)
 
         #expect(Installer.installAll(home: home)["claude"] == .installed)
@@ -51,7 +51,33 @@ struct InstallerTests {
         let hooks = try #require(json(file)["hooks"] as? [String: Any])
         #expect(hooks["StopFailure"] != nil)
         #expect(hooks["Interrupt"] != nil)
-        #expect(hooks["SubagentStop"] == nil)
+        #expect(hooks["SubagentStart"] == nil)
+    }
+
+    @Test func repairBringsBackARemovedHookAndKeepsTheUsersOwn() throws {
+        let file = try make(".claude", file: "settings.json", text: "{}")
+        let atStart = Installer.installAll(home: home)
+
+        // Another program replaces our Stop entry with its own.
+        var root = try json(file) as! [String: Any]
+        var hooks = root["hooks"] as! [String: Any]
+        hooks["Stop"] = [["hooks": [["type": "command", "command": "echo user"]]]]
+        root["hooks"] = hooks
+        try JSONSerialization.data(withJSONObject: root).write(to: file)
+
+        #expect(Installer.repair(atStart, home: home)["claude"] == .installed)
+
+        let repaired = try String(contentsOf: file, encoding: .utf8)
+        #expect((try json(file)["hooks"] as? [String: [Any]])?["Stop"]?.count == 2)
+        #expect(repaired.contains("echo user"))
+
+        // Nothing to repair: the file is not written again.
+        #expect(Installer.repair(atStart, home: home)["claude"] == .unchanged)
+
+        // Another program can be in the middle of a write.
+        try Data().write(to: file)
+        #expect(Installer.repair(atStart, home: home) == atStart)
+        #expect(try Data(contentsOf: file).isEmpty)
     }
 
     @Test func invalidJSONIsRefusedAndUntouched() throws {
@@ -82,6 +108,11 @@ struct InstallerTests {
         let file = try make(".codex", file: "config.toml").deletingLastPathComponent().appendingPathComponent("hooks.json")
         #expect(Installer.installAll(home: home)["codex"] == .installed)
         #expect(!CodexTrust.isTrusted(home: home))
+
+        // Codex warns about a longer timeout on these two events.
+        let written = try #require(json(file)["hooks"] as? [String: [[String: Any]]])
+        let timeouts = ["SessionEnd", "Interrupt", "Stop"].map { (written[$0]?.first?["hooks"] as? [[String: Any]])?.first?["timeout"] as? Int }
+        #expect(timeouts == [Config.codexCappedHookTimeout, Config.codexCappedHookTimeout, Config.nonBlockingHookTimeout])
 
         // The user adds a group after ours.
         var root = try json(file) as! [String: Any]

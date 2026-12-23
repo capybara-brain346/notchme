@@ -38,6 +38,10 @@ public struct ClaudeAdapter: Adapter {
                 e.detail = e.input?.first("plan")
             }
 
+        case .turnEnd:
+            // Without its agent, the end of a subagent would end the turn of the main thread.
+            if HookPayload.name(msg) == "subagentstop", e.agent == nil { return nil }
+
         default:
             break
         }

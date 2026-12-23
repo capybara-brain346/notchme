@@ -33,9 +33,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         for a in Config.agents {
             menu.addItem(label("\(a.name): \(describe(results[a.source]))"))
 
-            let installed = results[a.source] == .installed || results[a.source] == .unchanged
-            if a.source == "codex", installed, !CodexTrust.isTrusted() {
-                menu.addItem(label("Codex: run /hooks in Codex to trust Notchme"))
+            if a.source == "codex", results[a.source]?.isInstalled == true, !CodexTrust.isTrusted() {
+                menu.addItem(label(Config.codexTrustNotice))
             }
         }
 

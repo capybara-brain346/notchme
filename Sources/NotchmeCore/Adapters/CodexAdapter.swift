@@ -21,6 +21,8 @@ public struct CodexAdapter: Adapter {
         case .permission:
             // Codex has no reply that stores a rule.
             e.canAlwaysAllow = false
+            // While the hook waits, the terminal shows only "Running hook".
+            e.holdsPrompt = true
             // Next to the command it can ask for the network or for a run without the sandbox.
             e.detail = [e.input?.first("command"), HookPayload.fields(e.input, except: "command")]
                 .compactMap { $0 }.joined(separator: "\n\n")

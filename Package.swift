@@ -8,6 +8,7 @@ let package = Package(
         .target(name: "NotchmeCore", path: "Sources/NotchmeCore"),
         .executableTarget(name: "notch-hook", path: "Sources/notch-hook"),
         .executableTarget(name: "Notchme", dependencies: ["NotchmeCore"], path: "Sources/Notchme"),
-        .testTarget(name: "NotchmeCoreTests", dependencies: ["NotchmeCore"], path: "Tests/NotchmeCoreTests"),
+        .testTarget(name: "NotchmeCoreTests", dependencies: ["NotchmeCore"], path: "Tests/NotchmeCoreTests",
+                    resources: [.copy("Fixtures")]),
     ]
 )
