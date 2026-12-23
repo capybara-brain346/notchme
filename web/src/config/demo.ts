@@ -1,0 +1,121 @@
+/** Sample sessions, requests, agent lines and timing of the simulated notch. */
+
+/** Most urgent first. The panel and the session list sort in this order. */
+export const stateOrder = ["needsYou", "working", "done", "failed", "stopped"] as const;
+
+export type SessionState = (typeof stateOrder)[number];
+
+export type Session = {
+  id: string;
+  title: string;
+  repo: string;
+  state: SessionState;
+  doing: string;
+  age: string;
+  tasks?: Readonly<{ done: number; total: number }>;
+  result?: string;
+};
+
+export type DemoRequest = { session: string; after: string } & (
+  | { kind: "permission"; command: string }
+  | { kind: "question"; text: string; options: readonly string[]; multi: boolean }
+  | { kind: "plan"; plan: string }
+);
+
+export const stateLabels: Record<SessionState, string> = {
+  needsYou: "needs you",
+  working: "working",
+  done: "done",
+  failed: "failed",
+  stopped: "stopped",
+};
+
+export const kindLabels: Record<DemoRequest["kind"], string> = {
+  permission: "Permission",
+  question: "Question",
+  plan: "Plan",
+};
+
+export const sessions = {
+  api: { id: "api", title: "Add rate limits to the API", repo: "api-server", state: "working", doing: "Read: limits.ts", age: "2s" },
+  infra: { id: "infra", title: "Move the cron jobs to the queue", repo: "infra", state: "working", doing: "Write: nightly.ts", tasks: { done: 6, total: 8 }, age: "5s" },
+  web: { id: "web", title: "Rebuild the settings page", repo: "web", state: "working", doing: "Edit: page.tsx", tasks: { done: 3, total: 5 }, age: "4s" },
+  docs: { id: "docs", title: "Write the webhook guide", repo: "docs", state: "done", doing: "The webhook guide is ready to review.", result: "The webhook guide is ready to review. It covers signatures, retries and three examples.", age: "6m" },
+  search: { id: "search", title: "Index the new product fields", repo: "search", state: "failed", doing: "API error: usage limit reached", result: "API error: usage limit reached", age: "9m" },
+  design: { id: "design", title: "Replace the old icon set", repo: "design-system", state: "stopped", doing: "Stopped from notch", age: "14m" },
+} as const satisfies Record<string, Session>;
+
+export const requests = {
+  permission: {
+    kind: "permission",
+    session: "api",
+    command: "pnpm test --filter api-server",
+    after: "pnpm test --filter api-server",
+  },
+  question: {
+    kind: "question",
+    session: "api",
+    text: "What should the limit be?",
+    options: ["60 requests a minute", "600 requests a minute", "A different limit for each plan"],
+    multi: false,
+    after: "Edit: limits.ts",
+  },
+  multiQuestion: {
+    kind: "question",
+    session: "api",
+    text: "Which routes need a limit?",
+    options: ["Search", "Sign in", "Webhooks"],
+    multi: true,
+    after: "Edit: limits.ts",
+  },
+  plan: {
+    kind: "plan",
+    session: "infra",
+    plan: "1. Add a queue for the nightly jobs\n2. Move the 3 cron jobs\n3. Delete the old scheduler",
+    after: "Write: nightly.ts",
+  },
+} as const satisfies Record<string, DemoRequest>;
+
+export type RequestId = keyof typeof requests;
+
+export const demoConfig = {
+  /** Request that waits for an answer at page load. */
+  firstRequest: "plan" as RequestId,
+  firstRequestDoing: "The plan is ready. Approve it?",
+  /** Order of the requests in the demo loop. The loop starts after `firstRequest`. */
+  loop: ["permission", "question", "plan"] as RequestId[],
+  loopStart: 1,
+  /** Session that the Control card opens. */
+  controlSession: "web",
+  /** Milliseconds. */
+  arriveDelay: 1600,
+  readDelay: 2400,
+  submitDelay: 900,
+  closeDelay: 900,
+  leaveDelay: 300,
+  /** The logo eyes move in whole logo pixels, at most `gazeSteps` of them. */
+  gazeSteps: 4,
+  gazePixel: 13.2,
+  gazeReach: 160,
+} as const;
+
+export type Reaction = "heart" | "sparkles" | "laugh" | "dizzy";
+
+/** What the logo eyes do when a visitor clicks them. */
+export const boopConfig = {
+  /** One reaction per click, in this order. */
+  reactions: ["heart", "sparkles", "laugh", "dizzy"] as Reaction[],
+  /** Milliseconds until the normal eyes come back. */
+  hold: { heart: 900, sparkles: 900, laugh: 900, dizzy: 1600 } satisfies Record<Reaction, number>,
+} as const;
+
+/** What the floating agents ask for in the download section. */
+export const agentLines = {
+  claude: ["Hi! Can I run pnpm test?", "My plan is ready. Approve it?", "I need permission to edit 4 files."],
+  openai: ["Hey! Postgres or SQLite?", "Can I delete 3 old files?", "Are you still there?"],
+  grok: ["Hi! The tests failed. Try again?", "May I install one more package?"],
+  gemini: ["Hello! I have 2 questions for you.", "Can I open a pull request?"],
+  cursor: ["Hi! Keep this refactor?", "Permission to push to dev?"],
+  githubcopilot: ["Hi there! Which branch?", "Can I run the migration?"],
+  windsurf: ["Hey! I am stuck. Can you help?", "Allow network access?"],
+} as const satisfies Record<string, readonly string[]>;

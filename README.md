@@ -61,3 +61,16 @@ Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prin
 | `Resources/Fonts/` | Geist and Geist Mono, with their license |
 | `scripts/build-app.sh` | Builds `dist/Notchme.app` |
 | `web/` | Landing page (Next.js); run `pnpm install` and `pnpm dev` from there |
+
+## Landing page
+
+`web/` is one static page. Its header holds a simulated notch, and the sections send their sample requests to it.
+
+- `src/config/site.ts`: links, requirements, SEO text and the FAQ. The domain, `downloadUrl` and `releasesUrl` must be live before the first deploy.
+- `src/config/demo.ts`: sample sessions, requests and timing of the simulated notch.
+- `src/components/notch/`: the simulated notch. Keep it in step with the views in `Sources/Notchme/`.
+- `src/components/landing/`: one file per section.
+- `src/components/notch/demo-store.ts`: the one state of the demo. The notch, the session list, the logo and the `Try it` buttons all read it.
+- `src/app/landing.css`: the shared colors, sizes and keyframes. `--page-scale` sizes the whole page: 0.8 from 768px, full size on phones. Every animation is off when the visitor asks for reduced motion.
+- The page is light, with a white pixel laptop on blue as the logo. `src/components/landing/logo.tsx` draws it; `src/app/icon.svg`, `favicon.ico` (16/32/48) and `apple-icon.png` (180x180) use the same drawing. The brand files in `public/` still show the older black logo.
+- A request waits in the notch at page load, and the panel is closed. `Play the notch demo` under the logo starts the loop. A click by the visitor stops it.

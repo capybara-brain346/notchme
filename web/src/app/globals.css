@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./landing.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -39,6 +40,18 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand: #0a66ff;
+  --color-tint-blue: #dce8f9;
+  --color-tint-yellow: #fdeec2;
+  --color-tint-green: #d9f3e6;
+  --color-tint-red: #ffe1da;
+  --color-panel-raised: #0a0a0a;
+  --color-panel-active: #141414;
+  --color-panel-hover: #1f1f1f;
+  --color-panel-border: #262626;
+  --color-panel-outline: #333333;
+  --color-panel-text: #ededed;
+  --color-panel-secondary: #a1a1a1;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -67,8 +80,8 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: #fbfbfd;
+  --foreground: #0d1017;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -78,11 +91,11 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: #565d68;
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
+  --border: rgb(13 16 23 / 12%);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
@@ -140,7 +153,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground leading-6;
   }
   html {
     @apply font-sans;

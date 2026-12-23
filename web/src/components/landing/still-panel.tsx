@@ -1,0 +1,64 @@
+import type { ReactNode } from "react";
+import { ClaudeIcon, StatusIcon } from "@/components/notch/icons";
+import { SessionCard } from "@/components/notch/session-card";
+import type { DemoRequest, Session, SessionState } from "@/config/demo";
+import { cn } from "@/lib/utils";
+
+/** The curve where the panel meets the top edge of the card. */
+function Corner({ side }: { side: "left" | "right" }) {
+  return (
+    <svg
+      viewBox="0 0 12 12"
+      aria-hidden
+      className={cn("absolute bottom-0 size-3", side === "left" ? "-left-[11.5px]" : "-right-[11.5px]")}
+    >
+      <path d={side === "left" ? "M0 12A12 12 0 0 0 12 0V12Z" : "M12 12A12 12 0 0 1 0 0V12Z"} fill="#000000" />
+    </svg>
+  );
+}
+
+type StillPanelProps = {
+  wide: boolean;
+  counts: readonly (readonly [SessionState, number])[];
+  session: Session;
+  kind?: DemoRequest["kind"];
+  detail: ReactNode;
+  others: readonly Session[];
+};
+
+/** A picture of the open panel, built from the same parts as the live one. `inert` takes it out of focus and clicks. */
+export function StillPanel({ wide, counts, session, kind, detail, others }: StillPanelProps) {
+  return (
+    <div
+      inert
+      className="still -mx-3.5 flex flex-1 items-start justify-center pb-9 max-sm:-mx-2.5 max-sm:pb-7"
+    >
+      <div className={cn("w-full text-[13px] leading-[18px] text-panel-text", wide ? "max-w-[500px]" : "max-w-[420px]")}>
+        <div className="relative mx-auto flex h-[38px] w-[min(70%,293px)] justify-between bg-black">
+          <Corner side="left" />
+          <Corner side="right" />
+          <span className="grid w-[54px] place-items-center">
+            <ClaudeIcon className="size-3.5" />
+          </span>
+          <span className="flex w-[54px] items-center justify-center gap-1.5 text-[11px] font-semibold">
+            {counts.map(([state, count]) => (
+              <span key={state} className="flex items-center gap-0.5">
+                <StatusIcon state={state} />
+                {count}
+              </span>
+            ))}
+          </span>
+        </div>
+
+        <div className="-mt-[0.5px] rounded-[16px] bg-black p-1.5">
+          <SessionCard session={session} kind={kind}>
+            {detail}
+          </SessionCard>
+          {others.map((other) => (
+            <SessionCard key={other.id} session={other} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

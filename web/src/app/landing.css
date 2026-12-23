@@ -1,0 +1,249 @@
+/* Motion and the rules of the landing page that utilities cannot express. */
+
+/* `--page-scale` sizes the whole page. Phones keep full size, for text and touch targets. */
+:root {
+  --page-scale: 1;
+  --header: 72px;
+  --highlight: #b9d4f7;
+  --link: #2f6fc4;
+  --status-needs: #ffb224;
+  --status-working: #52a8ff;
+  --status-done: #62c073;
+  --status-failed: #ff6166;
+  --status-stopped: #a1a1a1;
+}
+
+/* The panel colors are too light for the white session list. */
+.fleet-row {
+  --status-working: var(--link);
+  --status-done: #1f8a3d;
+  --status-failed: #d9381e;
+  --status-stopped: #656c77;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-scale: 0.8;
+  }
+}
+
+html {
+  zoom: var(--page-scale);
+  scroll-padding-top: var(--header);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--highlight);
+  color: #0d1017;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.highlight {
+  background: linear-gradient(transparent 58%, var(--highlight) 58%, var(--highlight) 90%, transparent 90%);
+  white-space: nowrap;
+}
+
+.points {
+  zoom: 1.2;
+  caret-color: #52a8ff;
+}
+
+.points .option:focus-within,
+.points :focus-visible {
+  outline: 2px solid #52a8ff;
+  outline-offset: 1px;
+}
+
+@media (max-width: 639px) {
+  .points {
+    zoom: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .still > div {
+    transform-origin: 50% 0;
+    transition: transform 350ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .block-card:hover .still > div {
+    transform: scale(1.03);
+  }
+
+  .blink {
+    animation: blink 6s steps(1) infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .gaze {
+    transition: transform 90ms linear;
+    transform: translate(var(--x, 0px), var(--y, 0px));
+  }
+
+  .boop {
+    animation: boop 450ms ease-out;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  .boop-pop {
+    animation: boop-pop 200ms ease-out 70ms backwards;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  .dizzy {
+    animation: status-spin 800ms steps(4) infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .sea {
+    animation: sea 14s linear infinite;
+  }
+
+  .sea-back {
+    animation-duration: 22s;
+    animation-direction: reverse;
+  }
+
+  .sea-slow {
+    animation-duration: 34s;
+  }
+
+  .float {
+    animation: float 5.5s ease-in-out infinite;
+  }
+
+  .agent:hover {
+    animation: wiggle 420ms ease-in-out 2;
+  }
+
+  .bubble {
+    animation: pop 180ms ease-out;
+  }
+
+  .status-spin {
+    animation: status-spin 1s linear infinite;
+    transform-origin: 12px 12px;
+  }
+
+  .strip {
+    transition: opacity 120ms ease-out;
+  }
+
+  .points {
+    animation: content 260ms ease-out;
+  }
+
+  .drop {
+    animation: drop 350ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+@keyframes sea {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-18px) rotate(5deg);
+  }
+}
+
+@keyframes wiggle {
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    transform: none;
+  }
+  95% {
+    transform: scaleY(0.2);
+  }
+  98% {
+    transform: none;
+  }
+}
+
+/* Squash, spring up, settle. */
+@keyframes boop {
+  10% {
+    transform: scale(1.1, 0.78);
+  }
+  32% {
+    transform: scale(0.93, 1.14);
+  }
+  60% {
+    transform: scale(1.04, 0.94);
+  }
+  80% {
+    transform: scale(0.99, 1.02);
+  }
+}
+
+@keyframes boop-pop {
+  from {
+    opacity: 0;
+    transform: translateY(60%) scale(0.4);
+  }
+}
+
+/* The pill grows into the panel. */
+@keyframes drop {
+  from {
+    clip-path: inset(6px calc(50% - 78px) calc(100% - 50px) round 22px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 19px);
+  }
+}
+
+@keyframes content {
+  from {
+    opacity: 0;
+  }
+}
