@@ -6,8 +6,10 @@ How Notchme behaves in detail. For installation and an overview, read the [READM
 
 - **Collapsed:** a small strip below the notch; the menu bar stays clear. It has one icon per agent (at most three, those with the latest activity) and the session counts per state. The counts include all sessions. At most the two most urgent states show (needs you, failed, working, done, stopped); the second one only if both counts are 9 or less. With no session only the notch shows.
 - **Icons:** amber `!` needs you, red cross failed, turning blue ring working, green check done, gray square stopped. The ring does not turn with Reduce Motion.
-- **Expanded** (hover or click): a body below the menu bar, 560 pt wide, with one row per session, the most urgent first. Their order does not change while the Panel is open. A row shows the session title, the repository, the pending request or the current activity, the age and the state. At its right end are the icon buttons Stop (Kill once it is offered), Jump and Clear. Menu bar items on both sides stay clickable.
-- Click a row to open its card: task progress and last message, or the pending request.\n- The Panel collapses 0.8 s after the pointer leaves it. When its content shrank away from the pointer (Clear, "Show less"), it waits 3 s.\n- The Panel opens and closes with a short animation. There is no animation with Reduce Motion.
+- **Expanded** (hover or click): a body below the menu bar, 640 pt wide, with one row per session, the most urgent first. Their order does not change while the Panel is open. A row shows the session title, the repository, the pending request or the current activity, the age and the state. At its right end are the icon buttons Stop (Kill once it is offered), Jump and Clear. Menu bar items on both sides stay clickable.
+- Click a row to open its card: task progress and last message, or the pending request.
+- The Panel collapses 0.8 s after the pointer leaves it. When its content shrank away from the pointer (Clear, "Show less"), it waits 3 s.
+- The Panel opens and closes with a short animation. There is no animation with Reduce Motion.
 - A new pending request opens the Panel on its session. Click that row again to put the request aside.
 - A permission card shows the whole command. When it does not fit in its box, a line below says to scroll.
 - When a request arrives or goes away, the list ignores clicks for a moment, so a double click cannot press the button that moved under the pointer.
@@ -21,7 +23,9 @@ Version 1 supports **Claude Code** only. You can allow, deny and always allow a 
 
 On every start the app copies `notch-hook` to `~/Library/Application Support/Notchme/bin/notch-hook` (a stable path, so moving the app breaks nothing) and writes hook entries into `~/.claude/settings.json` if `~/.claude` exists. The menu bar item shows the install status and has **Reinstall hooks** and **Uninstall hooks**. Uninstall removes only entries whose command contains `notch-hook --source`.
 
-Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prints the reply. If the app is not running, `notch-hook` prints nothing and exits 0, so Claude Code works as before.\n\nA usage limit or an API error shows the session as failed, with the message of Claude Code. Esc shows it as stopped. This needs Claude Code 2.1.335: an older version shows a warning about the unknown hook "Interrupt".
+Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prints the reply. If the app is not running, `notch-hook` prints nothing and exits 0, so Claude Code works as before.
+
+A usage limit or an API error shows the session as failed, with the message of Claude Code. Esc shows it as stopped. This needs Claude Code 2.1.335: an older version shows a warning about the unknown hook "Interrupt".
 
 ## Jump and Kill
 

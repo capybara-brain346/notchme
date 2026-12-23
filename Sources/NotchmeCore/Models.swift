@@ -44,7 +44,7 @@ public struct AgentProcess: Equatable, Sendable {
 }
 
 public enum EventKind: String, Sendable {
-    case sessionStart, prompt, toolStart, toolEnd, permission, question, plan, idle, turnEnd, sessionEnd, error
+    case sessionStart, prompt, toolStart, toolEnd, permission, question, plan, idle, turnEnd, sessionEnd, error, interrupted, needsInput
 }
 
 public struct QuestionOption: Equatable, Sendable {
@@ -81,6 +81,7 @@ public struct Event: Sendable {
     public var questions: [Question]        // kind == .question
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message, on turnEnd
+    public var agent: String? = nil         // subagent id; nil on the main thread
     public var transcript: String? = nil    // path of the session's JSONL transcript
     public var suggestions: [JSON] = []     // permission_suggestions of a PermissionRequest: the agent's own "always allow" rules
 

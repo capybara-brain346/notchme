@@ -13,17 +13,9 @@ final class NotchPanel: NSPanel {
         hasShadow = false
         hidesOnDeactivate = false
         acceptsMouseMovedEvents = true
+        // The app is almost never active, and the icon buttons need their tooltips.
+        allowsToolTipsWhenApplicationIsInactive = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-    }
-
-    /// Every frame is pinned to the top of the screen, at the x this gives for its size.
-    var geometry: NotchGeometry?
-
-    /// The hosting view resizes the window from its old origin; pin each size again.
-    override func setFrame(_ r: NSRect, display: Bool) {
-        guard let geometry else { return super.setFrame(r, display: display) }
-
-        super.setFrame(NSRect(origin: geometry.origin(for: r.size), size: r.size), display: display)
     }
 
     override var canBecomeKey: Bool { allowsKey }

@@ -32,10 +32,13 @@ struct NotchGeometry {
         return NotchGeometry(screen: screen, notchWidth: width, centerX: centerX, menuBarHeight: height)
     }
 
-    /// Size of the Panel with no session; never zero, so the window always exists.
+    /// Width of the window: the expanded body, or the notch with its shoulders.
+    var canvasWidth: CGFloat { max(Config.expandedWidth, (notchWidth ?? 0) + 2 * Config.shoulderRadius) }
+
+    /// Room kept in place of a notch on a screen without one; never zero.
     var emptySize: CGSize { CGSize(width: notchWidth ?? 1, height: max(menuBarHeight, 1)) }
 
-    /// Window origin for a content size: centered on the notch, inside the screen.
+    /// Origin of the window, or of the content in it, for its size: centered on the notch, inside the screen.
     func origin(for size: CGSize) -> CGPoint {
         let x = (centerX - size.width / 2).rounded(.down)
 

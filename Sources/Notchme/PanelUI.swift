@@ -14,27 +14,50 @@ final class PanelUI: ObservableObject {
 
     var expanded: Bool { hovering || opened }
 
+    /// Whether the pointer is on the black right now; the PanelController knows.
+    var pointerInside: () -> Bool = { false }
+
     private var areas: Set<Area> = []
     private var collapseTask: Task<Void, Never>?
+    private var collapseAt: ContinuousClock.Instant?   // set while a collapse is pending
 
     /// Counted per area: the enter of one can arrive before the exit of the other.
     func setHover(_ area: Area, _ inside: Bool) {
-        if inside { areas.insert(area) } else { areas.remove(area) }
-        updateHover()
+        guard inside else {
+            areas.remove(area)
+            if areas.isEmpty { collapse(after: Config.hoverCollapseDelay) }
+            return
+        }
+
+        areas.insert(area)
+        collapseTask?.cancel()
+        collapseAt = nil
+
+        // A new open starts with no card. Cleared here, not on close: the closing body must not change.
+        if !expanded { selected = nil }
+        hovering = true
     }
 
+    /// The content moved out from under the pointer.
     func pointerLeft() {
         areas = []
-        updateHover()
+        collapse(after: Config.shrinkCollapseDelay)
     }
 
-    private func updateHover() {
-        collapseTask?.cancel()
-        if !areas.isEmpty { hovering = true; return }
+    /// Keeps the latest deadline: SwiftUI can also report a shrink as an exit, which has the short delay.
+    private func collapse(after delay: TimeInterval) {
+        guard hovering else { return }
 
+        let deadline = max(collapseAt ?? .now, .now + .seconds(delay))
+        collapseAt = deadline
+        collapseTask?.cancel()
         collapseTask = Task {
-            try? await Task.sleep(nanoseconds: UInt64(Config.hoverCollapseDelay * 1_000_000_000))
-            if !Task.isCancelled { hovering = false }
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            guard !Task.isCancelled else { return }
+
+            collapseAt = nil
+            // The pointer can be back with no new enter: SwiftUI did not see it leave.
+            if !pointerInside() { hovering = false }
         }
     }
 

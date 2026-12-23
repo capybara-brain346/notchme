@@ -6,7 +6,8 @@ enum HookPayload {
     static let kinds: [String: EventKind] = [
         "sessionstart": .sessionStart, "sessionend": .sessionEnd, "userpromptsubmit": .prompt,
         "pretooluse": .toolStart, "posttooluse": .toolEnd, "posttoolusefailure": .toolEnd,
-        "stop": .turnEnd, "stopfailure": .error, "permissionrequest": .permission, "notification": .idle,
+        "stop": .turnEnd, "stopfailure": .error, "interrupt": .interrupted, "permissionrequest": .permission,
+        "notification": .idle,
     ]
 
     static func name(_ msg: HookMessage) -> String {
@@ -30,6 +31,7 @@ enum HookPayload {
             input: input, tasks: tasks(tool, input),
             result: kind == .turnEnd ? p.first("last_assistant_message") : nil
         )
+        e.agent = p.first("agent_id")
         e.transcript = p.first("transcript_path")
 
         return e
@@ -60,7 +62,7 @@ enum HookPayload {
         switch kind {
         case .prompt: return p.first("prompt").map(oneLine)
         case .idle: return p.first("message").map(oneLine)
-        case .error: return p.first("error_message", "error", "message").map(oneLine)
+        case .error: return p.first("last_assistant_message", "error_details", "error").map(oneLine)
         default: break
         }
 
