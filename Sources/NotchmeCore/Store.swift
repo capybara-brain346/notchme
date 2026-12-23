@@ -12,14 +12,23 @@ public struct Session: Identifiable, Sendable {
     public var title: String?               // transcript title, or the first prompt line
     public var repo: String?                // git repository name of cwd
     public var process: AgentProcess        // for Stop/Kill and Jump
-    public var state: SessionState
+    public var state: SessionState {
+        didSet { endedAt = isRunning ? nil : endedAt ?? updatedAt }
+    }
     public var nowDoing: String?            // "npm test" for Bash, else "Edit: auth.ts"
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message
     public var stopRequestedAt: Date?       // a stop is asked and holds until the next turn
+    public let startedAt: Date              // first event seen
     public var updatedAt: Date
+    public private(set) var endedAt: Date?  // end of the last turn, nil while running
 
     public var isRunning: Bool { state == .working || state == .needsYou }
+
+    /// Time since the session started. It holds while no turn runs.
+    public func runTime(at now: Date) -> TimeInterval {
+        (endedAt ?? now).timeIntervalSince(startedAt)
+    }
 }
 
 /// One open notch-hook connection waiting for a Decision.
@@ -60,7 +69,7 @@ public final class Store: ObservableObject {
 
         var s = sessions[e.session] ?? Session(
             id: e.session, source: e.source, cwd: e.cwd, process: e.process, state: .working,
-            stopRequestedAt: clearedStops.removeValue(forKey: e.session), updatedAt: now()
+            stopRequestedAt: clearedStops.removeValue(forKey: e.session), startedAt: now(), updatedAt: now()
         )
 
         s.updatedAt = now()
@@ -177,7 +186,7 @@ public final class Store: ObservableObject {
 
         // A refused request of the main thread ends the turn, and maybe no further event follows.
         if pending.contains(where: { $0.event.agent == nil }) {
-            (s.state, s.nowDoing, s.updatedAt) = (.stopped, nil, now())
+            (s.updatedAt, s.state, s.nowDoing) = (now(), .stopped, nil)
         } else {
             s.state = .working
         }

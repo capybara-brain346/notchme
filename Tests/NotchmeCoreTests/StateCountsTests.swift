@@ -23,7 +23,7 @@ struct StateCountsTests {
         let activity = [("e", 9), ("a", 1), ("b", 8), ("c", 2), ("d", 3), ("b", 4), ("a", 5), ("c", 6)]
         let sessions = activity.map { agent, time in
             Session(id: "\(agent):\(time)", source: agent, process: AgentProcess(), state: .working,
-                    updatedAt: Date(timeIntervalSince1970: TimeInterval(time)))
+                    startedAt: .distantPast, updatedAt: Date(timeIntervalSince1970: TimeInterval(time)))
         }
 
         #expect(stripAgents(sessions) == ["b", "c", "e"])

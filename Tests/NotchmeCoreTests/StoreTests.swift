@@ -17,6 +17,22 @@ struct StoreTests {
         Event(session: "echo:1", source: "echo", kind: kind)
     }
 
+    @Test func runTimeCountsFromTheSessionStartAndHoldsAfterTheTurn() {
+        var time = Date(timeIntervalSince1970: 0)
+        let store = Store(adapters: [:], now: { time })
+        func send(_ kind: EventKind, at seconds: TimeInterval) -> TimeInterval? {
+            time = Date(timeIntervalSince1970: seconds)
+            store.receive(ev(kind)) { _ in }
+            return store.sessions["echo:1"]?.runTime(at: time)
+        }
+
+        #expect(send(.prompt, at: 0) == 0)
+        #expect(send(.toolStart, at: 600) == 600)
+        #expect(send(.turnEnd, at: 605) == 605)
+        #expect(send(.idle, at: 665) == 605)        // a late event does not extend the turn
+        #expect(send(.prompt, at: 700) == 700)
+    }
+
     @Test func permissionWaitsForDecisionThenReplies() {
         var sent: [JSON?] = []
         let id = store.receive(ev(.permission)) { sent.append($0) }

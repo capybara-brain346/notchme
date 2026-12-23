@@ -11,7 +11,7 @@ import { StillPanel } from "./still-panel";
 
 const { api, infra, web, docs, search } = sessions;
 
-const waits = (session: Session, age = session.age): Session => ({ ...session, state: "needsYou", age });
+const waits = (session: Session): Session => ({ ...session, state: "needsYou" });
 const needsYou = [["needsYou", 1], ["working", 2]] as const;
 
 type AnswerCardProps = { title: string; text: string; tint: string; wide?: boolean; onTry: () => void; children: ReactNode };
@@ -76,7 +76,7 @@ export function Answers() {
           <StillPanel
             wide={false}
             counts={needsYou}
-            session={waits(api, "3s")}
+            session={waits(api)}
             kind="question"
             detail={<RequestDetail request={requests.multiQuestion} answer={{ picked: [0, 2] }} />}
             others={[]}

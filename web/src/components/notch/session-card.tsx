@@ -47,7 +47,7 @@ export function SessionCard({ session, kind, onPick, children }: SessionCardProp
           </span>
         )}
 
-        <span className="min-w-6 shrink-0 text-right text-[12px] text-panel-secondary tabular-nums">{age}</span>
+        <span className="min-w-12 shrink-0 text-right whitespace-nowrap text-[12px] text-panel-secondary tabular-nums">{age}</span>
         <StatusIcon state={state} className="text-[14px]" />
       </button>
 

@@ -120,8 +120,10 @@ struct SessionRow: View {
 
     private var age: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(Duration.seconds(Int(max(0, context.date.timeIntervalSince(session.updatedAt))))
-                .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 1)))
+            // From 1 s: zero would show as "0h 0m 0s".
+            Text(Duration.seconds(Int(max(1, session.runTime(at: context.date))))
+                .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2,
+                                  zeroValueUnits: .show(length: 1))))
         }
         .font(Theme.font(Config.smallFontSize).monospacedDigit())
         .foregroundStyle(Theme.secondary)

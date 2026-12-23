@@ -37,12 +37,12 @@ export const kindLabels: Record<DemoRequest["kind"], string> = {
 };
 
 export const sessions = {
-  api: { id: "api", title: "Add rate limits to the API", repo: "api-server", state: "working", doing: "Read: limits.ts", age: "2s" },
-  infra: { id: "infra", title: "Move the cron jobs to the queue", repo: "infra", state: "working", doing: "Write: nightly.ts", tasks: { done: 6, total: 8 }, age: "5s" },
-  web: { id: "web", title: "Rebuild the settings page", repo: "web", state: "working", doing: "Edit: page.tsx", tasks: { done: 3, total: 5 }, age: "4s" },
-  docs: { id: "docs", title: "Write the webhook guide", repo: "docs", state: "done", doing: "The webhook guide is ready to review.", result: "The webhook guide is ready to review. It covers signatures, retries and three examples.", age: "6m" },
-  search: { id: "search", title: "Index the new product fields", repo: "search", state: "failed", doing: "API error: usage limit reached", result: "API error: usage limit reached", age: "9m" },
-  design: { id: "design", title: "Replace the old icon set", repo: "design-system", state: "stopped", doing: "Stopped from notch", age: "14m" },
+  api: { id: "api", title: "Add rate limits to the API", repo: "api-server", state: "working", doing: "Read: limits.ts", age: "1m 5s" },
+  infra: { id: "infra", title: "Move the cron jobs to the queue", repo: "infra", state: "working", doing: "Write: nightly.ts", tasks: { done: 6, total: 8 }, age: "12m 40s" },
+  web: { id: "web", title: "Rebuild the settings page", repo: "web", state: "working", doing: "Edit: page.tsx", tasks: { done: 3, total: 5 }, age: "8m 24s" },
+  docs: { id: "docs", title: "Write the webhook guide", repo: "docs", state: "done", doing: "The webhook guide is ready to review.", result: "The webhook guide is ready to review. It covers signatures, retries and three examples.", age: "6m 18s" },
+  search: { id: "search", title: "Index the new product fields", repo: "search", state: "failed", doing: "API error: usage limit reached", result: "API error: usage limit reached", age: "9m 2s" },
+  design: { id: "design", title: "Replace the old icon set", repo: "design-system", state: "stopped", doing: "Stopped from notch", age: "14m 31s" },
 } as const satisfies Record<string, Session>;
 
 export const requests = {

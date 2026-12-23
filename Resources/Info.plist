@@ -10,8 +10,6 @@
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
-    <key>POSTHOG_PROJECT_TOKEN</key><string>phc_oKdEg8GrCrcDQyUm5LUAbrcnJ5pLyRWyGUpMVr5B2Si7</string>
-    <key>POSTHOG_HOST</key><string>https://us.i.posthog.com</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAppleEventsUsageDescription</key>
     <string>Notchme uses Apple Events to bring the terminal window of an agent session to the front.</string>

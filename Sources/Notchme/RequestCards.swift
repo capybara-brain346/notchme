@@ -1,6 +1,5 @@
 import SwiftUI
 import NotchmeCore
-import PostHog
 
 /// Body of one pending request, by kind, with its footer of buttons.
 struct RequestBody: View {
@@ -23,27 +22,6 @@ struct RequestBody: View {
             armed = true
         }
     }
-}
-
-/// Sends the user's decision and records its kind, never the request's content or the answer text.
-@MainActor
-private func decide(_ request: PendingRequest, _ decision: Decision, in store: Store) {
-    let choice = switch decision {
-    case .allow: "allow"
-    case .deny: "deny"
-    case .alwaysAllow: "always_allow"
-    case .answer: "answer"
-    case .stop: "stop"
-    case .release: "release"
-    }
-
-    PostHogSDK.shared.capture("agent_request_answered", properties: [
-        "agent_source": request.event.source,
-        "request_kind": request.event.kind.rawValue,
-        "decision": choice,
-        "seconds_waiting": Int(Date().timeIntervalSince(request.createdAt)),
-    ])
-    store.decide(request.id, decision)
 }
 
 private struct Heading: View {
@@ -117,9 +95,9 @@ private struct PermissionBody: View {
             }
 
             RequestFooter {
-                Button("Deny") { decide(request, .deny, in: store) }.buttonStyle(PanelButtonStyle(variant: .outline))
-                Button("Always allow") { decide(request, .alwaysAllow, in: store) }.buttonStyle(PanelButtonStyle(variant: .outline))
-                Button("Allow") { decide(request, .allow, in: store) }.buttonStyle(PanelButtonStyle(variant: .primary))
+                Button("Deny") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Always allow") { store.decide(request.id, .alwaysAllow) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Allow") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
         }
     }
@@ -138,8 +116,8 @@ private struct PlanBody: View {
             }
 
             RequestFooter {
-                Button("Keep planning") { decide(request, .deny, in: store) }.buttonStyle(PanelButtonStyle(variant: .outline))
-                Button("Approve") { decide(request, .allow, in: store) }.buttonStyle(PanelButtonStyle(variant: .primary))
+                Button("Keep planning") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Approve") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
         }
     }
@@ -194,7 +172,7 @@ private struct QuestionBody: View {
 
             RequestFooter {
                 Button("Submit") {
-                    decide(request, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })), in: store)
+                    store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
                 }
                 .buttonStyle(PanelButtonStyle(variant: .primary))
                 .disabled(!questions.allSatisfy { !answer($0).isEmpty })

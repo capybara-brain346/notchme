@@ -25,7 +25,7 @@ function sortIds(list: Session[]) {
 }
 
 function patch(list: Session[], id: string, change: Partial<Session>) {
-  return list.map((s) => (s.id === id ? { ...s, age: "0s", ...change } : s));
+  return list.map((s) => (s.id === id ? { ...s, ...change } : s));
 }
 
 function firstState(): DemoState {
@@ -33,7 +33,6 @@ function firstState(): DemoState {
   const list = patch(Object.values(sessions), session, {
     state: "needsYou",
     doing: demoConfig.firstRequestDoing,
-    age: sessions[session].age,
   });
 
   return {

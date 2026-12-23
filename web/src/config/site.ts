@@ -30,7 +30,7 @@ export const siteConfig = {
   minimumOs: "macOS 14.0",
 } as const;
 
-/** PostHog web analytics. The token is a public write-only key, the same as in Resources/Info.plist. */
+/** PostHog web analytics. The token is a public write-only key. */
 export const postHogConfig = {
   token: "phc_oKdEg8GrCrcDQyUm5LUAbrcnJ5pLyRWyGUpMVr5B2Si7",
   host: "https://us.i.posthog.com",
@@ -56,7 +56,7 @@ export const faq = [
   {
     question: "Does Notchme send data anywhere?",
     answer:
-      "Yes. The app sends anonymous usage data and crash reports to PostHog: for example, which agent you use, the state of a session, and whether you approved a request. Notchme does not send your prompts, code, commands or agent messages. This website also uses PostHog to count visits and clicks, without cookies.",
+      "No. The app has no analytics and no crash reports. Your agents and Notchme talk through a local socket on your Mac. Sessions live in memory and are gone when you quit the app. Only this website uses analytics: PostHog counts visits and clicks, without cookies.",
   },
   {
     question: "What happens when Notchme is not running?",
