@@ -68,5 +68,4 @@ An agent calls `notch-hook`, which sends one JSON line to the Socket and prints 
 | `Tests/NotchmeCoreTests/` | Unit tests |
 | `Resources/Info.plist` | App bundle plist (LSUIElement, Apple Events text) |
 | `scripts/build-app.sh` | Builds `dist/Notchme.app` |
-| `web/` | Landing page (Next.js), see `web/README.md` |
-| `plan/` | Product scope and technical spec |
+| `web/` | Landing page (Next.js); run `pnpm install` and `pnpm dev` from there |

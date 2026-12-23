@@ -7,8 +7,7 @@
 - `Sources/Notchme/` — AppKit/SwiftUI app: Socket, Panel, cards, Jump, Kill, menu bar item
 - `Tests/NotchmeCoreTests/` — swift-testing unit tests
 - `Resources/`, `scripts/` — Info.plist and `build-app.sh`
-- `web/` — Next.js landing page; commands and layout in `web/README.md`
-- `plan/` — product scope and technical spec
+- `web/` — Next.js landing page; run `pnpm dev`, `pnpm lint`, `pnpm typecheck` and `pnpm build` from there
 
 ## Commands
 
