@@ -1,5 +1,6 @@
 import SwiftUI
 import NotchmeCore
+import PostHog
 
 /// Body below the menu bar: one row per session, the selected one open. It is created again on each open.
 struct ExpandedView: View {
@@ -66,6 +67,7 @@ struct ExpandedView: View {
                 VStack(spacing: 0) {
                     ForEach(sessions) { session in
                         SessionRow(session: session, store: store, selected: ui.selected == session.id) {
+                            trackRowClick(session)
                             ui.toggle(session.id, hasRequest: store.requests.contains { $0.event.session == session.id })
                         }
                     }
@@ -74,6 +76,24 @@ struct ExpandedView: View {
             .onChange(of: ui.selected, initial: true) { scrollToSelected(proxy) }
             // A new request changes the height of the open card.
             .onChange(of: shownRequest) { scrollToSelected(proxy) }
+        }
+    }
+
+    /// Call before the toggle: it changes which card is open.
+    private func trackRowClick(_ session: Session) {
+        let request = store.requests.first { $0.event.session == session.id }
+
+        if ui.selected != session.id {
+            PostHogSDK.shared.capture("session_card_opened", properties: [
+                "agent_source": session.source,
+                "session_state": session.state.rawValue,
+                "had_pending_request": request != nil,
+            ])
+        } else if let request {
+            PostHogSDK.shared.capture("agent_request_set_aside", properties: [
+                "agent_source": request.event.source,
+                "request_kind": request.event.kind.rawValue,
+            ])
         }
     }
 

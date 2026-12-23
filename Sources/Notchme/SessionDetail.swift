@@ -1,5 +1,6 @@
 import SwiftUI
 import NotchmeCore
+import PostHog
 
 /// Details under an open row: the pending request, or the progress, the result and the buttons.
 struct SessionDetail: View {
@@ -51,7 +52,7 @@ struct SessionDetail: View {
         }
 
         if let result = session.result, !result.isEmpty {
-            ResultText(text: result).id(result)
+            ResultText(text: result, source: session.source).id(result)
         }
     }
 }
@@ -59,6 +60,7 @@ struct SessionDetail: View {
 /// The last assistant message, cut at Config.resultLineLimit until "Show more".
 private struct ResultText: View {
     let text: String
+    let source: String
     @LocalState private var showAll = false
     @LocalState private var truncated = false
 
@@ -75,10 +77,14 @@ private struct ResultText: View {
                 }
 
             if truncated {
-                Button(showAll ? "Show less" : "Show more") { showAll.toggle() }
-                    .buttonStyle(.plain)
-                    .font(Theme.font(Config.bodyFontSize, .medium))
-                    .foregroundStyle(Theme.secondary)
+                Button(showAll ? "Show less" : "Show more") {
+                    // The message itself stays local.
+                    if !showAll { PostHogSDK.shared.capture("session_result_expanded", properties: ["agent_source": source]) }
+                    showAll.toggle()
+                }
+                .buttonStyle(.plain)
+                .font(Theme.font(Config.bodyFontSize, .medium))
+                .foregroundStyle(Theme.secondary)
             }
         }
         .padding(.vertical, Config.messageLineSpacing / 2)
