@@ -1,3 +1,5 @@
+import { AgentIcon } from "@/components/notch/agent-icon";
+import { agentNames, type AgentId } from "@/config/demo";
 import { siteConfig } from "@/config/site";
 import { DemoToggle } from "./demo-toggle";
 import { InstallCommand } from "./install-command";
@@ -19,6 +21,16 @@ export function Hero() {
 
         <InstallCommand className="mt-8" />
         <p className="mt-3 text-sm text-muted-foreground">{siteConfig.requirements}</p>
+
+        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          <span>Works with</span>
+          {(Object.keys(agentNames) as AgentId[]).map((agent) => (
+            <span key={agent} className="flex items-center gap-1.5 whitespace-nowrap">
+              <AgentIcon agent={agent} className="size-4 text-foreground" />
+              {agentNames[agent]}
+            </span>
+          ))}
+        </p>
       </div>
 
       <div className="flex flex-col items-center gap-4">

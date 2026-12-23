@@ -2,8 +2,9 @@
 
 import { stateLabels } from "@/config/demo";
 import { cn } from "@/lib/utils";
+import { StripAgents } from "./agent-icon";
 import { demo, useDemo } from "./demo-store";
-import { ClaudeIcon, StatusIcon } from "./icons";
+import { StatusIcon } from "./icons";
 import { SessionCard } from "./session-card";
 import { ActivityDetail, RequestDetail } from "./session-detail";
 
@@ -97,11 +98,11 @@ export function Notch() {
           onMouseEnter={demo.peek}
           onMouseLeave={demo.leave}
           className={cn(
-            "strip absolute top-3.5 left-1/2 flex h-11 -translate-x-1/2 cursor-pointer items-center gap-[11px] rounded-[22px] border-2 border-[#4d4d4d] bg-black px-[18px]",
+            "strip absolute top-3.5 left-1/2 flex h-11 -translate-x-1/2 cursor-pointer items-center gap-[11px] rounded-[22px] border-2 border-[#4d4d4d] bg-black px-[18px] max-sm:gap-[9px] max-sm:px-3.5",
             (open || !sessions.length) && "opacity-0",
           )}
         >
-          <ClaudeIcon className="size-6" />
+          <StripAgents sessions={sessions} className="size-5 max-sm:size-[18px]" />
           {counts.slice(0, 2).map(({ state, count }) => (
             <span key={state} className="flex items-center gap-1 text-[21px] leading-6 font-semibold tabular-nums">
               <StatusIcon state={state} />

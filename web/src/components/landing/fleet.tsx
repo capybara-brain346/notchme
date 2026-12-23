@@ -1,5 +1,6 @@
 "use client";
 
+import { AgentIcon } from "@/components/notch/agent-icon";
 import { demo, useDemo } from "@/components/notch/demo-store";
 import { StatusIcon } from "@/components/notch/icons";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ export function Fleet() {
         <MacMenuBar />
 
         <ul>
-          {sessions.map(({ id, title, repo, state, doing }) => (
+          {sessions.map(({ id, agent, title, repo, state, doing }) => (
             <li key={id} className="border-t first:border-t-0">
               <button
                 type="button"
@@ -28,7 +29,10 @@ export function Fleet() {
               >
                 <StatusIcon state={state} className="text-[22px]" />
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{title}</span>
+                  <span className="flex items-center gap-2">
+                    <AgentIcon agent={agent} className="size-3.5" />
+                    <span className="truncate font-medium">{title}</span>
+                  </span>
                   <span className="block text-sm text-muted-foreground">{repo}</span>
                 </span>
                 <span

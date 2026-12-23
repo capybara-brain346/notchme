@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { kindLabels, stateLabels, type DemoRequest, type Session } from "@/config/demo";
 import { cn } from "@/lib/utils";
-import { ClaudeIcon, StatusIcon } from "./icons";
+import { AgentIcon } from "./agent-icon";
+import { StatusIcon } from "./icons";
 
 type SessionCardProps = {
   session: Session;
-  /** Mark of the agent. The default is Claude. */
+  /** Mark of the agent. The default is the mark of the session's agent. */
   icon?: ReactNode;
   /** Kind of the request that waits in this session. */
   kind?: DemoRequest["kind"];
@@ -15,7 +16,7 @@ type SessionCardProps = {
 };
 
 /** One session of the panel: its row, and its detail when it is selected. */
-export function SessionCard({ session, icon = <ClaudeIcon className="size-3.5" />, kind, onPick, children }: SessionCardProps) {
+export function SessionCard({ session, icon = <AgentIcon agent={session.agent} className="size-3.5" />, kind, onPick, children }: SessionCardProps) {
   const { title, repo, state, doing, age } = session;
 
   return (

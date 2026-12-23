@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ClaudeIcon, StatusIcon } from "@/components/notch/icons";
+import { StripAgents } from "@/components/notch/agent-icon";
+import { StatusIcon } from "@/components/notch/icons";
 import { SessionCard } from "@/components/notch/session-card";
 import type { DemoRequest, Session, SessionState } from "@/config/demo";
 import { cn } from "@/lib/utils";
@@ -38,7 +39,7 @@ export function StillPanel({ wide, counts, session, kind, detail, others }: Stil
           <Corner side="left" />
           <Corner side="right" />
           <span className="grid w-[54px] place-items-center">
-            <ClaudeIcon className="size-3.5" />
+            <StripAgents sessions={[session, ...others]} className="size-3.5" />
           </span>
           <span className="flex w-[54px] items-center justify-center gap-1.5 text-[11px] font-semibold">
             {counts.map(([state, count]) => (

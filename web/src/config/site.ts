@@ -45,6 +45,11 @@ export const faq = [
       "Notchme is a native macOS app for your agents. It shows every running session in the notch. When an agent asks for a permission, asks a question or proposes a plan, the panel opens and you answer there.",
   },
   {
+    question: "Which agents does Notchme support?",
+    answer:
+      "Notchme supports Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode 2.x and Pi. It shows the sessions of all six in the notch. What you can answer there depends on the agent: Claude Code and OpenCode take permissions and questions from the notch, Codex takes permissions, and Pi takes them if you turn on Pi approvals. Gemini CLI and Antigravity CLI take answers only in the terminal.",
+  },
+  {
     question: "Is Notchme free?",
     answer: "Yes. Notchme is free and open source under the MIT license.",
   },

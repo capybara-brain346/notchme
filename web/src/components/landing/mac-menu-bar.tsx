@@ -1,7 +1,8 @@
 "use client";
 
+import { StripAgents } from "@/components/notch/agent-icon";
 import { useDemo } from "@/components/notch/demo-store";
-import { ClaudeIcon, StatusIcon } from "@/components/notch/icons";
+import { StatusIcon } from "@/components/notch/icons";
 import { stateLabels } from "@/config/demo";
 
 const applePath =
@@ -46,7 +47,7 @@ function SystemIcons() {
 
 /** A Mac menu bar with the live session counts in its notch. */
 export function MacMenuBar() {
-  const { counts } = useDemo();
+  const { sessions, counts } = useDemo();
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-b bg-tint-blue pb-3.5">
@@ -59,8 +60,8 @@ export function MacMenuBar() {
         <span className="max-[1152px]:hidden">Edit</span>
       </div>
 
-      <div className="flex items-center gap-[clamp(14px,1.5vw,18px)] rounded-b-[18px] border border-t-0 bg-black px-[clamp(16px,1.6vw,20px)] pt-[11px] pb-[13px] text-white max-sm:gap-[9px] max-sm:px-3">
-        <ClaudeIcon className="size-6 max-sm:size-[18px]" />
+      <div className="flex items-center gap-[clamp(14px,1.5vw,18px)] rounded-b-[18px] border border-t-0 bg-black px-[clamp(16px,1.6vw,20px)] pt-[11px] pb-[13px] text-white max-sm:gap-1.5 max-sm:px-2.5">
+        <StripAgents sessions={sessions} className="size-5 max-sm:size-3.5" />
         {counts.map(({ state, count }) => (
           <div key={state} className="flex items-center gap-2">
             <span className="flex items-center gap-[7px] text-[17px] font-semibold max-sm:text-[13px]">

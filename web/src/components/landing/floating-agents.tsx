@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { agentLines } from "@/config/demo";
+import { AgentIcon } from "@/components/notch/agent-icon";
+import { agentLines, agentNames } from "@/config/demo";
 import { cn } from "@/lib/utils";
 import { agents, type Agent } from "./agents";
 
@@ -29,7 +30,7 @@ function Wave({ crest, top, height, color, motion }: WaveProps) {
 type FloatingAgentProps = { agent: Agent; line: string | null; onTalk: () => void; onNext: () => void; onHush: () => void };
 
 function FloatingAgent({ agent, line, onTalk, onNext, onHush }: FloatingAgentProps) {
-  const { name, x, y, delay, bubble, tile, fill, path } = agent;
+  const { id, x, y, delay, bubble, tile, color } = agent;
 
   return (
     <div
@@ -38,18 +39,16 @@ function FloatingAgent({ agent, line, onTalk, onNext, onHush }: FloatingAgentPro
     >
       <button
         type="button"
-        aria-label={name}
+        aria-label={agentNames[id]}
         onMouseEnter={onTalk}
         onMouseLeave={onHush}
         onFocus={onTalk}
         onBlur={onHush}
         onClick={onNext}
         className="agent grid aspect-square w-full cursor-pointer place-items-center rounded-[28%] shadow-[0_12px_26px_rgba(24,62,118,0.24)]"
-        style={{ background: tile }}
+        style={{ background: tile, color }}
       >
-        <svg viewBox="0 0 24 24" aria-hidden className="size-[56%]">
-          <path d={path} fill={fill} fillRule="evenodd" />
-        </svg>
+        <AgentIcon agent={id} className="size-[56%]" />
       </button>
 
       {line && (
@@ -78,7 +77,7 @@ export function FloatingAgents() {
   }
 
   return (
-    <div role="group" aria-label="Seven agents that all want something" className="relative mt-6 h-[400px]">
+    <div role="group" aria-label="Six agents that all want something" className="relative mt-6 h-[400px]">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <Wave crest={46} top={60} height={230} color="fill-tint-blue" motion="sea-slow" />
         <Wave crest={56} top={60} height={170} color="fill-(--highlight)" motion="sea-back" />

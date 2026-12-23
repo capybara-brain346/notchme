@@ -5,8 +5,21 @@ export const stateOrder = ["needsYou", "working", "done", "failed", "stopped"] a
 
 export type SessionState = (typeof stateOrder)[number];
 
+/** The agents that the app supports, in the order that the page shows them. */
+export const agentNames = {
+  claude: "Claude Code",
+  codex: "Codex",
+  gemini: "Gemini CLI",
+  antigravity: "Antigravity CLI",
+  opencode: "OpenCode",
+  pi: "Pi",
+} as const;
+
+export type AgentId = keyof typeof agentNames;
+
 export type Session = {
   id: string;
+  agent: AgentId;
   title: string;
   repo: string;
   state: SessionState;
@@ -37,12 +50,12 @@ export const kindLabels: Record<DemoRequest["kind"], string> = {
 };
 
 export const sessions = {
-  api: { id: "api", title: "Add rate limits to the API", repo: "api-server", state: "working", doing: "Read: limits.ts", age: "1m 5s" },
-  infra: { id: "infra", title: "Move the cron jobs to the queue", repo: "infra", state: "working", doing: "Write: nightly.ts", tasks: { done: 6, total: 8 }, age: "12m 40s" },
-  web: { id: "web", title: "Rebuild the settings page", repo: "web", state: "working", doing: "Edit: page.tsx", tasks: { done: 3, total: 5 }, age: "8m 24s" },
-  docs: { id: "docs", title: "Write the webhook guide", repo: "docs", state: "done", doing: "The webhook guide is ready to review.", result: "The webhook guide is ready to review. It covers signatures, retries and three examples.", age: "6m 18s" },
-  search: { id: "search", title: "Index the new product fields", repo: "search", state: "failed", doing: "API error: usage limit reached", result: "API error: usage limit reached", age: "9m 2s" },
-  design: { id: "design", title: "Replace the old icon set", repo: "design-system", state: "stopped", doing: "Stopped from notch", age: "14m 31s" },
+  api: { id: "api", agent: "opencode", title: "Add rate limits to the API", repo: "api-server", state: "working", doing: "Read: limits.ts", age: "1m 5s" },
+  infra: { id: "infra", agent: "claude", title: "Move the cron jobs to the queue", repo: "infra", state: "working", doing: "Write: nightly.ts", tasks: { done: 6, total: 8 }, age: "12m 40s" },
+  web: { id: "web", agent: "codex", title: "Rebuild the settings page", repo: "web", state: "working", doing: "Edit: page.tsx", tasks: { done: 3, total: 5 }, age: "8m 24s" },
+  docs: { id: "docs", agent: "gemini", title: "Write the webhook guide", repo: "docs", state: "done", doing: "The webhook guide is ready to review.", result: "The webhook guide is ready to review. It covers signatures, retries and three examples.", age: "6m 18s" },
+  search: { id: "search", agent: "pi", title: "Index the new product fields", repo: "search", state: "failed", doing: "API error: usage limit reached", result: "API error: usage limit reached", age: "9m 2s" },
+  design: { id: "design", agent: "antigravity", title: "Replace the old icon set", repo: "design-system", state: "stopped", doing: "Stopped from notch", age: "14m 31s" },
 } as const satisfies Record<string, Session>;
 
 export const requests = {
@@ -87,6 +100,8 @@ export const demoConfig = {
   loopStart: 1,
   /** Session that the Control card opens. */
   controlSession: "web",
+  /** Agent marks in a notch strip, like Config.stripMaxAgents of the app. */
+  stripMaxAgents: 3,
   /** Milliseconds. */
   arriveDelay: 1600,
   readDelay: 2400,
@@ -112,10 +127,9 @@ export const boopConfig = {
 /** What the floating agents ask for in the install section. */
 export const agentLines = {
   claude: ["Hi! Can I run pnpm test?", "My plan is ready. Approve it?", "I need permission to edit 4 files."],
-  openai: ["Hey! Postgres or SQLite?", "Can I delete 3 old files?", "Are you still there?"],
-  grok: ["Hi! The tests failed. Try again?", "May I install one more package?"],
+  codex: ["Hey! Postgres or SQLite?", "Can I delete 3 old files?", "Are you still there?"],
   gemini: ["Hello! I have 2 questions for you.", "Can I open a pull request?"],
-  cursor: ["Hi! Keep this refactor?", "Permission to push to dev?"],
-  githubcopilot: ["Hi there! Which branch?", "Can I run the migration?"],
-  windsurf: ["Hey! I am stuck. Can you help?", "Allow network access?"],
-} as const satisfies Record<string, readonly string[]>;
+  antigravity: ["Hi! Keep this refactor?", "Can I run the migration?"],
+  opencode: ["Hi there! Which branch?", "May I install one more package?"],
+  pi: ["Hey! The tests failed. Try again?", "Permission to push to dev?"],
+} as const satisfies Record<AgentId, readonly string[]>;
