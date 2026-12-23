@@ -154,7 +154,20 @@ scripts/build-app.sh
 open dist/Notchme.app
 ```
 
+### Live test
+
+`swift test` does not cover the panel. To test it, open Notchme, start `claude --permission-mode default` in this repository and run `/test-notchme`. It triggers approvals, questions, plans, tasks and session states, tells you what to click, and checks the result. The steps are in `.claude/skills/test-notchme/SKILL.md`.
+
 To try OpenCode without a model, run `python3 scripts/fake-opencode.py <home>` with an empty folder as `<home>`. It plays each card type. Then start the app with `CFFIXED_USER_HOME=<home>`. `scripts/test-pi-extension.mjs` checks the Pi extension with a fake Pi.
+
+### Demo video
+
+`web/video/` holds the demo video, made with [Remotion](https://www.remotion.dev). It uses the panel parts of the landing page. All times are in beats of the music, in `web/video/config.ts`. Run these from `web/`:
+
+```sh
+pnpm video         # preview in Remotion Studio
+pnpm video:render  # write video/out/notchme-demo.mp4
+```
 
 ## FAQ
 
