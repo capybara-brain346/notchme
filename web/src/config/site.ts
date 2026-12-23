@@ -11,7 +11,7 @@ export const siteConfig = {
   tagline,
   title: "Notchme - A simpler way to interact with your agents on Mac",
   description:
-    "See your agent sessions in the notch of your Mac. Approve permissions, answer questions and approve plans without opening the terminal. Free, for macOS 14 or later.",
+    "See your agent sessions in the notch of your Mac. Approve permissions and plans and answer questions without the terminal. Free, for macOS 14 or later.",
   /** First paragraph of the page: it says what the app is, for search engines and AI answers. */
   intro:
     "Notchme is a free macOS app that shows your agent sessions in the notch of your Mac. Approve permissions, answer questions and approve plans without leaving what you do.",
@@ -20,6 +20,8 @@ export const siteConfig = {
   installUrl: `${url}/#install`,
   installCommand: `curl -fsSL ${url}/install.sh | sh`,
   releasesUrl: `${githubUrl}/releases`,
+  locale: "en_US",
+  themeColor: "#ffffff",
   author: { name: "piyushc.com", url: "https://piyushc.com" },
   platform,
   requirements: `${platform} · Native Swift`,

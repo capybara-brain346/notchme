@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   openGraph: {
     type: "website",
+    locale: siteConfig.locale,
     siteName: siteConfig.name,
     url: "/",
     title: siteConfig.title,
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
   robots: { "max-image-preview": "large", "max-snippet": -1 },
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: siteConfig.themeColor, colorScheme: "light" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
