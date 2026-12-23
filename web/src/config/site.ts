@@ -21,6 +21,8 @@ export const siteConfig = {
   installCommand: `curl -fsSL ${url}/install.sh | sh`,
   releasesUrl: `${githubUrl}/releases`,
   locale: "en_US",
+  /** X (Twitter) handle of the site and its author, for twitter:site and twitter:creator. */
+  twitterHandle: "@piyush_yip",
   themeColor: "#ffffff",
   author: { name: "piyushc.com", url: "https://piyushc.com" },
   platform,
