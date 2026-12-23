@@ -9,7 +9,7 @@
 | Agent link | Hooks → small helper (or HTTP hook) → Unix socket → app | The only supported way to block and decide. See [agent-bridge-research.md](agent-bridge-research.md) |
 | Updates | Sparkle | Standard for apps outside the App Store |
 | Distribution | DMG, Developer ID signed + notarized, on GitHub Releases | The app is **not sandboxed**: it writes agent config files (`~/.claude/settings.json` etc.) and opens a socket. This rules out the App Store. |
-| Landing page | One static page (Astro or plain HTML) on Vercel, on the bought domain | Hours of work. Do not over-build |
+| Landing page | One static page (Next.js, in `web/`) on Vercel, on the bought domain | Hours of work. Do not over-build |
 
 ### Data flow
 
