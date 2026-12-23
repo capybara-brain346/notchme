@@ -2,31 +2,13 @@ import AppKit
 import SwiftUI
 import NotchmeCore
 
-/// State the SwiftUI views share with the PanelController.
-@MainActor
-final class PanelUI: ObservableObject {
-    @Published var hovering = false
-    @Published var geometry = NotchGeometry.current()
-
-    private var collapseTask: Task<Void, Never>?
-
-    func setHover(_ inside: Bool) {
-        collapseTask?.cancel()
-        if inside { hovering = true; return }
-
-        collapseTask = Task {
-            try? await Task.sleep(nanoseconds: UInt64(Config.hoverCollapseDelay * 1_000_000_000))
-            if !Task.isCancelled { hovering = false }
-        }
-    }
-}
-
 /// A non-activating panel is never key: without this the first click on a button would be lost.
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// Owns the NotchPanel. The window is sized to the visible content, so the transparent area never blocks clicks.
+/// Owns the NotchPanel. Transparent pixels of the window pass clicks to the menu bar below.
+/// Never set `ignoresMouseEvents`: a window that did loses that per-pixel click-through.
 @MainActor
 final class PanelController {
     private let panel = NotchPanel()
@@ -40,22 +22,30 @@ final class PanelController {
         // NSScreen.screens lags behind this notification, so read it again a moment later.
         screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 500_000_000)
-                self?.ui.geometry = NotchGeometry.current()
+                try? await Task.sleep(for: .seconds(Config.screenChangeDelay))
+                guard let self else { return }
+
+                self.ui.geometry = NotchGeometry.current()
+                // The content size may not change, so move the window here.
+                self.resize(to: self.panel.frame.size)
             }
         }
     }
 
     func show() {
-        resize(to: ui.geometry.collapsedSize)
+        resize(to: ui.geometry.emptySize)
         panel.orderFrontRegardless()
     }
 
     private func resize(to size: CGSize) {
-        let screen = ui.geometry.screen.frame
-        panel.anchor = screen
-        let frame = NSRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
+        panel.geometry = ui.geometry
+        let whole = CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
+        let frame = NSRect(origin: ui.geometry.origin(for: whole), size: whole)
 
-        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        guard panel.frame != frame else { return }
+
+        panel.setFrame(frame, display: true)
+        // A window that shrinks away from a still pointer gets no exit event.
+        if !frame.contains(NSEvent.mouseLocation) { ui.pointerLeft() }
     }
 }

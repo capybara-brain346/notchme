@@ -58,12 +58,53 @@ struct StoreTests {
         #expect(store.sessions["echo:1"]?.state == .working)
     }
 
-    @Test func turnEndCountsDoneAndSessionEndRemoves() {
+    @Test func turnEndMarksDoneAndSessionEndRemoves() {
+        var tool = ev(.toolStart)
+        (tool.tool, tool.detail) = ("Edit", "auth.ts")
+        store.receive(tool) { _ in }
+        #expect(store.sessions["echo:1"]?.nowDoing == "Edit: auth.ts")
+
+        (tool.tool, tool.detail) = ("Bash", "pnpm build")
+        store.receive(tool) { _ in }
+        #expect(store.sessions["echo:1"]?.nowDoing == "pnpm build")
+
         store.receive(ev(.turnEnd)) { _ in }
-        #expect(store.doneBadge == 1)
         #expect(store.sessions["echo:1"]?.state == .done)
 
         store.receive(ev(.sessionEnd)) { _ in }
+        #expect(store.sessions.isEmpty)
+    }
+
+    @Test func promptGivesFallbackTitleAndDescribeOverridesIt() {
+        var prompt = ev(.prompt)
+        prompt.detail = "fix the login bug"
+        store.receive(prompt) { _ in }
+        #expect(store.sessions["echo:1"]?.title == "fix the login bug")
+
+        store.describe("echo:1", title: "Login fix", repo: "notchme")
+        store.describe("echo:1", title: nil, repo: nil)
+        store.receive(prompt) { _ in }
+        #expect(store.sessions["echo:1"]?.title == "Login fix")
+        #expect(store.sessions["echo:1"]?.repo == nil)
+    }
+
+    @Test func parallelToolEventKeepsNeedsYou() {
+        store.receive(ev(.permission)) { _ in }
+        store.receive(ev(.toolEnd)) { _ in }
+
+        #expect(store.sessions["echo:1"]?.state == .needsYou)
+    }
+
+    @Test func pruneOfADeadSessionReleasesItsRequest() {
+        var sent: [JSON?] = []
+        var e = ev(.permission)
+        e.process.pid = Int32.max                          // no such process
+        store.receive(e) { sent.append($0) }
+
+        store.prune()
+
+        #expect(sent == [nil])
+        #expect(store.requests.isEmpty)
         #expect(store.sessions.isEmpty)
     }
 }

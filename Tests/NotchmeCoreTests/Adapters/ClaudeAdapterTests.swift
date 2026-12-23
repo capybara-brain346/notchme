@@ -42,6 +42,15 @@ struct ClaudeAdapterTests {
         #expect(e.detail == "rm -rf build")
     }
 
+    @Test func permissionKeepsTheWholeCommand() throws {
+        let command = "echo start\n" + String(repeating: "x", count: Config.detailMaxLength) + " && rm -rf build\necho end"
+        let payload = JSON.object(["session_id": "s1", "hook_event_name": "PermissionRequest", "tool_name": "Bash",
+                                   "tool_input": .object(["command": .string(command)])])
+        let e = try #require(claude.event(from: HookMessage(source: "claude", payload: payload)))
+
+        #expect(e.detail == command)
+    }
+
     @Test func permissionReplies() throws {
         let e = try #require(claude.event(from: message("claude", bashPermission)))
         let wrap = { (d: String) in json(#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":\#(d)}}"#) }

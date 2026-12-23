@@ -24,12 +24,15 @@ enum HookPayload {
         let tool = p.first("tool_name")
         let input = p["tool_input"]
 
-        return Event(
+        var e = Event(
             session: session, source: msg.source, kind: kind, tool: tool, detail: detail(kind, p, input), cwd: p.first("cwd"),
             process: AgentProcess(pid: msg.pid, pidStart: msg.pid_start, tty: msg.tty, term: msg.term),
             input: input, tasks: tasks(tool, input),
             result: kind == .turnEnd ? p.first("last_assistant_message") : nil
         )
+        e.transcript = p.first("transcript_path")
+
+        return e
     }
 
     static func questions(_ input: JSON?) -> [Question] {
@@ -62,7 +65,8 @@ enum HookPayload {
         }
 
         for key in ["command", "file_path", "filePath", "path", "pattern", "url", "query"] {
-            if let v = input?[key], let t = text(v) { return oneLine(t) }
+            // The user approves what the card shows, so a permission request is never cut.
+            if let v = input?[key], let t = text(v) { return kind == .permission ? t : oneLine(t) }
         }
 
         return nil

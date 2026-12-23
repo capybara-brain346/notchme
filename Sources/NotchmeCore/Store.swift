@@ -9,9 +9,11 @@ public struct Session: Identifiable, Sendable {
     public let id: String                   // namespaced: "claude:<session_id>"
     public let source: String
     public var cwd: String?
+    public var title: String?               // transcript title, or the first prompt line
+    public var repo: String?                // git repository name of cwd
     public var process: AgentProcess        // for Stop/Kill and Jump
     public var state: SessionState
-    public var nowDoing: String?            // "Bash: npm test"
+    public var nowDoing: String?            // "npm test" for Bash, else "Edit: auth.ts"
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message
     public var stopFlag: Bool
@@ -32,8 +34,6 @@ public struct PendingRequest: Identifiable {
 public final class Store: ObservableObject {
     @Published public private(set) var sessions: [String: Session] = [:]
     @Published public private(set) var requests: [PendingRequest] = []   // oldest first
-    @Published public private(set) var doneBadge = 0                       // sessions that finished since the user last looked
-    @Published public private(set) var lastDoneAt: Date?
 
     private let adapters: [String: any Adapter]
     private let now: () -> Date
@@ -80,13 +80,16 @@ public final class Store: ObservableObject {
             s.state = .working
             s.result = nil
             s.nowDoing = nil
+            if e.kind == .prompt, s.title == nil, e.detail?.isEmpty == false { s.title = e.detail }
 
         case .toolStart:
-            s.state = .working
-            s.nowDoing = [e.tool, e.detail].compactMap { $0 }.joined(separator: ": ")
+            s.state = hasRequest(e.session) ? .needsYou : .working
+            // A Bash command says what it is; other details need the tool name.
+            let named = [e.tool, e.detail].compactMap { $0 }.joined(separator: ": ")
+            s.nowDoing = e.tool == "Bash" ? e.detail ?? named : named
 
         case .toolEnd:
-            s.state = .working
+            s.state = hasRequest(e.session) ? .needsYou : .working
 
         case .idle:
             if s.state == .working { s.state = .needsYou }
@@ -97,10 +100,6 @@ public final class Store: ObservableObject {
             s.stopRequestedAt = nil
             s.nowDoing = nil
             if let r = e.result { s.result = r }
-            if s.state == .done {
-                doneBadge += 1
-                lastDoneAt = now()
-            }
 
         case .error:
             s.state = .failed
@@ -118,6 +117,18 @@ public final class Store: ObservableObject {
         sessions[e.session] = s
         respond(nil)
         return nil
+    }
+
+    /// Title and repository, read from disk after the Event. A nil title keeps the current one.
+    public func describe(_ session: String, title: String?, repo: String?) {
+        guard var s = sessions[session] else { return }
+
+        let newTitle = title ?? s.title
+        guard s.title != newTitle || s.repo != repo else { return }
+
+        s.title = newTitle
+        s.repo = repo
+        sessions[session] = s
     }
 
     // MARK: Decisions out
@@ -165,18 +176,17 @@ public final class Store: ObservableObject {
         sessions[session] = nil
     }
 
-    public func clearDoneBadge() {
-        doneBadge = 0
-    }
-
     /// Drop finished sessions that had no event for `ttl` seconds.
     public func prune(ttl: TimeInterval = Config.finishedSessionTTL) {
         let cutoff = now().addingTimeInterval(-ttl)
-        sessions = sessions.filter { _, s in
+        let stale = sessions.values.filter { s in
             // A live-looking session whose agent process is gone will never send another event.
-            if s.state == .working || s.state == .needsYou { return !pidGone(s.process.pid) }
-            return s.updatedAt > cutoff
+            if s.state == .working || s.state == .needsYou || hasRequest(s.id) { return pidGone(s.process.pid) }
+            return s.updatedAt <= cutoff
         }
+
+        // remove() also releases requests: one without a session has no row to answer it from.
+        for s in stale { remove(s.id) }
     }
 
     /// True when Kill should show: a soft stop had no effect for Config.killOfferDelay.
@@ -186,6 +196,10 @@ public final class Store: ObservableObject {
     }
 
     // MARK: Private
+
+    private func hasRequest(_ session: String) -> Bool {
+        requests.contains { $0.event.session == session }
+    }
 
     private func pidGone(_ pid: Int32?) -> Bool {
         guard let pid else { return false }
@@ -205,7 +219,7 @@ public final class Store: ObservableObject {
 
     private func settle(_ session: String) {
         guard var s = sessions[session], s.state == .needsYou else { return }
-        if requests.contains(where: { $0.event.session == session }) { return }
+        if hasRequest(session) { return }
 
         s.state = .working
         sessions[session] = s

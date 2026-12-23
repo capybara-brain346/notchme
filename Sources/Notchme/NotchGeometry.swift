@@ -1,28 +1,44 @@
 import AppKit
 import NotchmeCore
 
-/// Where the Panel sits: under the notch of the built-in display, else top center of the main screen.
+/// Where the Panel sits: on the notch of the built-in display, else top center of the main screen.
 struct NotchGeometry {
     let screen: NSScreen
-    /// nil on a screen without a notch (the Panel is a pill).
+    /// nil on a screen without a notch (nothing black is drawn in the menu bar).
     let notchWidth: CGFloat?
-    let notchHeight: CGFloat
+    /// Center of the notch (else of the screen) in screen coordinates, a whole point.
+    let centerX: CGFloat
+    /// Height of the menu bar; 0 when it is auto-hidden on a screen without a notch.
+    let menuBarHeight: CGFloat
 
     static func current() -> NotchGeometry {
         let screens = NSScreen.screens
         let screen = screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? screens[0]
 
-        if screen.safeAreaInsets.top > 0 {
-            let left = screen.auxiliaryTopLeftArea?.width ?? 0
-            let right = screen.auxiliaryTopRightArea?.width ?? 0
-            return NotchGeometry(screen: screen, notchWidth: screen.frame.width - left - right, notchHeight: screen.safeAreaInsets.top)
+        guard screen.safeAreaInsets.top > 0 else {
+            let height = screen.frame.maxY - screen.visibleFrame.maxY
+
+            return NotchGeometry(screen: screen, notchWidth: nil, centerX: screen.frame.midX.rounded(), menuBarHeight: height)
         }
-        return NotchGeometry(screen: screen, notchWidth: nil, notchHeight: 0)
+
+        let minX = screen.frame.minX + (screen.auxiliaryTopLeftArea?.width ?? 0)
+        let maxX = screen.frame.maxX - (screen.auxiliaryTopRightArea?.width ?? 0)
+        // A whole center and an even width, rounded outward: the window covers the notch, and no origin falls on a half point.
+        let centerX = ((minX + maxX) / 2).rounded()
+        let width = 2 * max(centerX - minX, maxX - centerX).rounded(.up)
+        // The menu bar can be taller than the safe area; an auto-hidden menu bar measures 0.
+        let height = max(screen.safeAreaInsets.top, screen.frame.maxY - screen.visibleFrame.maxY)
+
+        return NotchGeometry(screen: screen, notchWidth: width, centerX: centerX, menuBarHeight: height)
     }
 
-    var collapsedSize: CGSize {
-        guard let w = notchWidth else { return CGSize(width: Config.pillWidth, height: Config.collapsedHeight) }
+    /// Size of the Panel with no session; never zero, so the window always exists.
+    var emptySize: CGSize { CGSize(width: notchWidth ?? 1, height: max(menuBarHeight, 1)) }
 
-        return CGSize(width: w + 2 * Config.collapsedSideWidth, height: notchHeight)
+    /// Window origin for a content size: centered on the notch, inside the screen.
+    func origin(for size: CGSize) -> CGPoint {
+        let x = (centerX - size.width / 2).rounded(.down)
+
+        return CGPoint(x: min(max(x, screen.frame.minX), screen.frame.maxX - size.width), y: screen.frame.maxY - size.height)
     }
 }

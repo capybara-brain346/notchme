@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pruneTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Theme.registerFonts()
         install()
 
         let server = SocketServer(handler: intake.handle)

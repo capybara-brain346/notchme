@@ -1,71 +1,105 @@
 import SwiftUI
 import NotchmeCore
 
-/// One pending request: header (agent, "1 of N", Jump) + a body by kind.
-struct RequestCard: View {
+/// Body of one pending request, by kind, with its footer of buttons.
+struct RequestBody: View {
     let request: PendingRequest
-    let position: Int
-    let total: Int
+    let session: Session
     @ObservedObject var store: Store
-
-    private var event: Event { request.event }
+    @LocalState private var armed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(Config.agent(event.source)?.name ?? event.source).font(.headline)
-                Text(folderName(event.cwd)).foregroundStyle(.secondary)
-                Spacer()
-                if total > 1 { Text("\(position) of \(total)").font(.caption).foregroundStyle(.secondary) }
-                Button("Jump") { Jump.run(process: event.process, cwd: event.cwd, session: event.session, store: store) }
-                    .controlSize(.small)
-            }
-
-            switch event.kind {
-            case .question: QuestionBody(request: request, store: store)
-            case .plan: PlanBody(request: request, store: store)
-            default: PermissionBody(request: request, store: store)
+        Group {
+            switch request.event.kind {
+            case .question: QuestionBody(request: request, session: session, store: store)
+            case .plan: PlanBody(request: request, session: session, store: store)
+            default: PermissionBody(request: request, session: session, store: store)
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.18)))
+        // A double click on the previous request must not answer this one.
+        .allowsHitTesting(armed)
+        .task {
+            try? await Task.sleep(nanoseconds: UInt64(Config.requestArmDelay * 1_000_000_000))
+            armed = true
+        }
     }
 }
 
-/// Monospaced, scrollable, selectable text (full commands, plan text).
-struct CodeText: View {
+private struct Heading: View {
     let text: String
-    var maxHeight: CGFloat = 160
 
     var body: some View {
-        ScrollView {
+        Text(text).font(Theme.font(Config.bodyFontSize, .medium)).frame(minHeight: 18)
+    }
+}
+
+/// Scrollable, selectable text in a black box: a command (monospaced) or a plan.
+private struct TextBox: View {
+    let text: String
+    let font: Font
+    let maxHeight: CGFloat
+    @LocalState private var overflows = false
+
+    private var lines: Int {
+        text.trimmingCharacters(in: .newlines).split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            box
+
+            // macOS hides scrollers until you scroll, so a cut text would look complete.
+            if overflows {
+                Text(lines > 1 ? "Scroll to see all \(lines) lines" : "Scroll to see it all")
+                    .font(Theme.font(Config.smallFontSize))
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+    }
+
+    private var box: some View {
+        let shape = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
+
+        return CappedScroll(maxHeight: maxHeight) {
             Text(text)
-                .font(.system(size: 12, design: .monospaced))
+                .font(font)
+                .lineSpacing(Config.codeLineSpacing)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
+                .padding(.horizontal, Config.contentInset)
+                .padding(.vertical, 10 + Config.codeLineSpacing / 2)
+                .onGeometryChange(for: Bool.self, of: { $0.size.height > maxHeight }) { overflows = $0 }
         }
-        .frame(maxHeight: maxHeight)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.4)))
+        .background(shape.fill(Theme.background))
+        .overlay(shape.strokeBorder(Theme.border))
     }
 }
 
 private struct PermissionBody: View {
     let request: PendingRequest
-    @ObservedObject var store: Store
+    let session: Session
+    let store: Store
+
+    private var question: String {
+        switch request.event.tool {
+        case "Bash": "Run this command?"
+        case let tool?: "Allow \(tool)?"
+        case nil: "Allow this request?"
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(request.event.tool ?? "Permission request").font(.subheadline.bold())
-            if let d = request.event.detail { CodeText(text: d) }
-            if let cwd = request.event.cwd { Text(cwd).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+        VStack(alignment: .leading, spacing: Config.stackSpacing) {
+            Heading(text: question)
 
-            HStack {
-                Button("Allow") { store.decide(request.id, .allow) }.tint(.green)
-                Button("Deny") { store.decide(request.id, .deny) }.tint(.red)
-                Button("Always allow") { store.decide(request.id, .alwaysAllow) }
+            if let d = request.event.detail {
+                TextBox(text: d, font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
+            }
+
+            RequestFooter(session: session, store: store) {
+                Button("Deny") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Always allow") { store.decide(request.id, .alwaysAllow) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Allow") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
         }
     }
@@ -73,16 +107,20 @@ private struct PermissionBody: View {
 
 private struct PlanBody: View {
     let request: PendingRequest
-    @ObservedObject var store: Store
+    let session: Session
+    let store: Store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Plan").font(.subheadline.bold())
-            if let d = request.event.detail { CodeText(text: d, maxHeight: 260) }
+        VStack(alignment: .leading, spacing: Config.stackSpacing) {
+            Heading(text: "Approve this plan?")
 
-            HStack {
-                Button("Approve") { store.decide(request.id, .allow) }.tint(.green)
-                Button("Keep planning") { store.decide(request.id, .deny) }
+            if let d = request.event.detail {
+                TextBox(text: d, font: Theme.font(Config.bodyFontSize), maxHeight: Config.planMaxHeight)
+            }
+
+            RequestFooter(session: session, store: store) {
+                Button("Keep planning") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Approve") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
         }
     }
@@ -90,7 +128,8 @@ private struct PlanBody: View {
 
 private struct QuestionBody: View {
     let request: PendingRequest
-    @ObservedObject var store: Store
+    let session: Session
+    let store: Store
     @LocalState private var picked: [String: [String]] = [:]
     @LocalState private var otherOn: Set<String> = []
     @LocalState private var otherText: [String: String] = [:]
@@ -125,31 +164,47 @@ private struct QuestionBody: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Config.stackSpacing) {
             ForEach(questions, id: \.id) { q in
-                VStack(alignment: .leading, spacing: 4) {
-                    if let h = q.header { Text(h).font(.caption.bold()).foregroundStyle(.secondary) }
-                    Text(q.text).font(.subheadline.bold())
+                VStack(alignment: .leading, spacing: 2) {
+                    if let h = q.header { Text(h).font(Theme.font(Config.smallFontSize, .medium)).foregroundStyle(Theme.secondary) }
+                    Heading(text: q.text)
+                }
 
-                    ForEach(q.options, id: \.label) { o in
-                        OptionRow(title: o.label, detail: o.description, on: (picked[q.id] ?? []).contains(o.label), multi: q.multiSelect) {
-                            choose(q, o.label)
-                        }
-                    }
-                    if q.allowsOther {
-                        OptionRow(title: "Other", detail: nil, on: otherOn.contains(q.id), multi: q.multiSelect) { toggleOther(q) }
-                        if otherOn.contains(q.id) {
-                            TextField("Your answer", text: Binding(get: { otherText[q.id] ?? "" }, set: { otherText[q.id] = $0 }))
-                                .textFieldStyle(.roundedBorder)
-                        }
-                    }
+                options(q)
+            }
+
+            RequestFooter(session: session, store: store) {
+                Button("Submit") {
+                    store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
+                }
+                .buttonStyle(PanelButtonStyle(variant: .primary))
+                .disabled(!questions.allSatisfy { !answer($0).isEmpty })
+            }
+        }
+    }
+
+    private func options(_ q: Question) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(q.options, id: \.label) { o in
+                OptionRow(title: o.label, detail: o.description, on: (picked[q.id] ?? []).contains(o.label), multi: q.multiSelect) {
+                    choose(q, o.label)
                 }
             }
 
-            Button("Submit") {
-                store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
+            if q.allowsOther {
+                OptionRow(title: "Other", detail: "Type your own answer", on: otherOn.contains(q.id), multi: q.multiSelect) { toggleOther(q) }
+
+                if otherOn.contains(q.id) {
+                    TextField("Your answer", text: Binding(get: { otherText[q.id] ?? "" }, set: { otherText[q.id] = $0 }))
+                        .textFieldStyle(.plain)
+                        .font(Theme.font(Config.bodyFontSize))
+                        .padding(.horizontal, Config.contentInset)
+                        .frame(height: Config.textFieldHeight)
+                        .background(RoundedRectangle(cornerRadius: Config.controlCornerRadius).fill(Theme.background))
+                        .overlay(RoundedRectangle(cornerRadius: Config.controlCornerRadius).strokeBorder(Theme.strongBorder))
+                }
             }
-            .disabled(!questions.allSatisfy { !answer($0).isEmpty })
         }
     }
 }
@@ -160,19 +215,52 @@ private struct OptionRow: View {
     let on: Bool
     let multi: Bool
     let action: () -> Void
+    @LocalState private var hovered = false
 
     var body: some View {
+        let card = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
+
         Button(action: action) {
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: on ? (multi ? "checkmark.square.fill" : "largecircle.fill.circle") : (multi ? "square" : "circle"))
+            HStack(spacing: 10) {
+                mark.frame(width: Config.radioSize, height: Config.radioSize)
+
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title)
-                    if let d = detail { Text(d).font(.caption).foregroundStyle(.secondary) }
+                    Text(title).font(Theme.font(Config.bodyFontSize, .medium)).frame(minHeight: 18)
+
+                    if let d = detail {
+                        Text(d).font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary).frame(minHeight: 16)
+                    }
                 }
-                Spacer()
+
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, Config.contentInset)
+            .padding(.vertical, 9)
+            .background(card.fill(on ? Theme.hover : .clear))
+            .overlay(card.strokeBorder(on ? Theme.text : hovered ? Theme.radio : Theme.border))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .motion(hovered)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Radio: a thin ring, or a thick light one. Checkbox: a thin square, or a filled one with a check.
+    @ViewBuilder private var mark: some View {
+        if multi {
+            let square = RoundedRectangle(cornerRadius: 4)
+
+            if on {
+                square.fill(Theme.text)
+                    .overlay(Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.background))
+            } else {
+                square.strokeBorder(Theme.radio, lineWidth: 1.5)
+            }
+        } else if on {
+            Circle().fill(Theme.background).overlay(Circle().strokeBorder(Theme.text, lineWidth: 4.5))
+        } else {
+            Circle().strokeBorder(Theme.radio, lineWidth: 1.5)
+        }
     }
 }

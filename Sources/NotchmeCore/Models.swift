@@ -73,6 +73,7 @@ public struct Event: Sendable {
     public var questions: [Question]        // kind == .question
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message, on turnEnd
+    public var transcript: String? = nil    // path of the session's JSONL transcript
     public var suggestions: [JSON] = []     // permission_suggestions of a PermissionRequest: the agent's own "always allow" rules
 
     public init(session: String, source: String, kind: EventKind, tool: String? = nil, detail: String? = nil,

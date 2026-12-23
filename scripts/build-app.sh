@@ -11,6 +11,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$BIN/Notchme" "$BIN/notch-hook" "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources"
+cp -R Resources/Fonts "$APP/Contents/Resources/"
 codesign --force --deep -s - "$APP"
 
 echo "Built $APP"

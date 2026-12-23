@@ -1,8 +1,19 @@
 # Notchme
 
-A macOS notch control panel for Claude Code. Notchme sits in the notch (a pill at the top center on Macs without one) and shows every running Claude Code session. When Claude asks for a permission, asks a question or proposes a plan, the Panel expands and you answer from the notch. You can also Stop, Kill and Jump to the terminal of any session.
+A macOS notch control panel for Claude Code. Notchme sits at the notch (at the top center on Macs without one) and shows every running Claude Code session. When Claude asks for a permission, asks a question or proposes a plan, the Panel expands and you answer from the notch. You can also Stop, Kill and Jump to the terminal of any session.
 
 Nothing is stored on disk: sessions live in memory only.
+
+## Panel
+
+- **Collapsed:** a small strip below the notch; the menu bar stays clear. It has one icon per agent (at most three, those with the latest activity) and the session counts per state. The counts include all sessions. At most the two most urgent states show (needs you, working, done, failed, stopped); the second one only if both counts are 9 or less. With no session only the notch shows.
+- **Icons:** amber `!` needs you, turning blue ring working, green check done, red cross failed, gray square stopped. The ring does not turn with Reduce Motion.
+- **Expanded** (hover or click): a body below the menu bar with one row per session, the most urgent first. Their order does not change while the Panel is open. A row shows the session title, the repository, the pending request or the current activity, the age and the state. Menu bar items on both sides stay clickable.
+- Click a row to open its card: task progress, last message and the Jump and Stop or Clear buttons, or the pending request. Kill shows as a third button when it is offered.
+- A new pending request opens the Panel on its session. Click that row again to put the request aside.
+- A permission card shows the whole command. When it does not fit in its box, a line below says to scroll.
+- When a request arrives or goes away, the list ignores clicks for a moment, so a double click cannot press the button that moved under the pointer.
+- Text uses Geist from `Resources/Fonts/` (SIL Open Font License). `swift run` has no app bundle and uses the system font.
 
 ## Supported agents
 
@@ -33,7 +44,7 @@ Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prin
 ## Security
 
 - The Socket directory is mode 0700 and the socket file 0600.
-- A request is answered only by a click on its own card.
+- A request is answered only by a click on its own buttons.
 - The app never runs a string from an agent payload as a command. Jump passes fixed argument lists to `osascript`, `tmux`, `cmux`, `wezterm` and `kitten`, and escapes values for AppleScript.
 - Kill never signals a pid whose start time differs from the one recorded.
 - The build is ad-hoc signed: Gatekeeper may ask you to allow it on first launch.
@@ -44,8 +55,9 @@ Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prin
 |---|---|
 | `Sources/NotchmeCore/` | Shared event model, Adapters, Config, Store, Installer |
 | `Sources/notch-hook/` | The small program Claude Code calls |
-| `Sources/Notchme/` | The app: Socket, Panel, cards, Jump, Kill, menu bar item |
+| `Sources/Notchme/` | The app: Socket, Panel, Jump, Kill, menu bar item |
 | `Tests/NotchmeCoreTests/` | Unit tests |
 | `Resources/Info.plist` | App bundle plist (LSUIElement, Apple Events text) |
+| `Resources/Fonts/` | Geist and Geist Mono, with their license |
 | `scripts/build-app.sh` | Builds `dist/Notchme.app` |
 | `web/` | Landing page (Next.js); run `pnpm install` and `pnpm dev` from there |

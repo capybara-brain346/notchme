@@ -70,25 +70,108 @@ public enum Config {
     public static let weztermBundleId = "com.github.wez.wezterm"
     public static let kittyBundleId = "net.kovidgoyal.kitty"
 
+    // MARK: Session info
+
+    /// The session title is searched in this much of the end of a transcript (transcripts can be many MB).
+    public static let titleTailBytes = 256 * 1024
+
     // MARK: Panel
 
-    public static let pillWidth: CGFloat = 200
-    public static let collapsedHeight: CGFloat = 32
-    public static let expandedWidth: CGFloat = 520
-    public static let expandedMaxHeight: CGFloat = 560
-    public static let donePulseDuration: TimeInterval = 1.2
-    /// Collapsed panel: width of each side area next to the notch (dots on the right, done badge on the left).
-    public static let collapsedSideWidth: CGFloat = 64
-    public static let expandedCornerRadius: CGFloat = 22
-    public static let collapsedCornerRadius: CGFloat = 10
-    public static let maxDots = 8
+    /// Palette (0xRRGGBB).
+    public static let backgroundColor: UInt32 = 0x000000      // notch, body, code box
+    public static let cardColor: UInt32 = 0x0A0A0A            // open session
+    public static let hoverColor: UInt32 = 0x141414           // row, chosen option
+    public static let ghostHoverColor: UInt32 = 0x1F1F1F      // ghost and outline button
+    public static let borderColor: UInt32 = 0x262626
+    public static let strongBorderColor: UInt32 = 0x333333    // button, badge, text field
+    public static let stripBorderColor: UInt32 = 0x4D4D4D
+    public static let radioColor: UInt32 = 0x707070           // unchosen radio, hovered option border
+    public static let textColor: UInt32 = 0xEDEDED
+    public static let primaryHoverColor: UInt32 = 0xCCCCCC
+    public static let secondaryColor: UInt32 = 0xA1A1A1
+    public static let messageColor: UInt32 = 0xD4D4D4
+    public static let blueColor: UInt32 = 0x52A8FF
+    public static let greenColor: UInt32 = 0x62C073
+    public static let yellowColor: UInt32 = 0xFFB224
+    public static let redColor: UInt32 = 0xFF6166
+
+    /// Fonts: files in this folder of the app bundle, then their PostScript names.
+    public static let fontsFolder = "Fonts"
+    public static let fontRegular = "Geist-Regular"
+    public static let fontMedium = "Geist-Medium"
+    public static let fontSemiBold = "Geist-SemiBold"
+    public static let monoFontRegular = "GeistMono-Regular"
+
+    /// Bottom corners of the black over the notch while the Panel is collapsed.
+    public static let collapsedCornerRadius: CGFloat = 11
+
+    /// The strip: the pill below the notch.
+    public static let stripHeight: CGFloat = 16
+    public static let stripGap: CGFloat = 4                  // below the menu bar
+    public static let stripPadding: CGFloat = 6
+    public static let stripSpacing: CGFloat = 4              // between the icons and each status
+    public static let stripIconSpacing: CGFloat = 2
+    public static let stripIconSize: CGFloat = 10
+    public static let stripBadgeSize: CGFloat = 9
+    public static let stripCountSpacing: CGFloat = 2         // between a status and its count
+    public static let stripMaxAgents = 3
+    /// A second status shows only if both counts are this or less: a wider count would make the strip too wide.
+    public static let stripPairMaxCount = 9
+    /// Urgency: order of the statuses in the strip and of the session rows.
+    public static let stateOrder: [SessionState] = [.needsYou, .working, .done, .failed, .stopped]
+
+    /// Expanded Panel. `expandedMaxHeight` includes the menu bar.
+    public static let expandedWidth: CGFloat = 420
+    public static let expandedMaxHeight: CGFloat = 640
+    public static let expandedCornerRadius: CGFloat = 16
+    public static let expandedPadding: CGFloat = 6
+    public static let shoulderRadius: CGFloat = 12
+    public static let rowHeight: CGFloat = 40
+    public static let rowPadding: CGFloat = 11
+    public static let rowSpacing: CGFloat = 8
+    public static let rowIconSize: CGFloat = 14
+    public static let rowBadgeSize: CGFloat = 14
+    public static let rowCornerRadius: CGFloat = 9
+    public static let rowAgeMinWidth: CGFloat = 24
+    public static let rowActivityMaxWidth: CGFloat = 130
+    public static let rowRepoMinWidth: CGFloat = 28
+    public static let cardCornerRadius: CGFloat = 10
+    public static let controlCornerRadius: CGFloat = 8        // button, code box, option
+    public static let requestBadgeCornerRadius: CGFloat = 6
+    public static let buttonHeight: CGFloat = 32
+    public static let buttonSpacing: CGFloat = 8
+    public static let stackSpacing: CGFloat = 10              // between the blocks of a card
+    public static let contentInset: CGFloat = 13              // text inside a bordered control, its 1 pt border included
+    public static let soloButtonWidth: CGFloat = 112          // buttons of a session with no request
+    public static let buttonIconSize: CGFloat = 12
+    public static let radioSize: CGFloat = 14
+    public static let textFieldHeight: CGFloat = 34
+    public static let resultLineLimit = 6
+    public static let messageLineSpacing: CGFloat = 3
+    public static let codeLineSpacing: CGFloat = 2
+    public static let codeMaxHeight: CGFloat = 160
+    public static let planMaxHeight: CGFloat = 260
+    public static let springDuration: TimeInterval = 0.25
+    /// One turn of the "working" ring.
+    public static let spinnerPeriod: TimeInterval = 1
+    /// After the pending requests change, the Panel ignores clicks for this long.
+    public static let requestArmDelay: TimeInterval = 0.4
+
+    /// Type sizes.
+    public static let countFontSize: CGFloat = 10
+    public static let badgeFontSize: CGFloat = 11
+    public static let smallFontSize: CGFloat = 12
+    public static let bodyFontSize: CGFloat = 13
+
+    /// NSScreen.screens lags behind a screen change by less than this.
+    public static let screenChangeDelay: TimeInterval = 0.5
     /// Delay before the expanded panel collapses after the pointer leaves (stops flicker).
     public static let hoverCollapseDelay: TimeInterval = 0.3
     public static let pruneInterval: TimeInterval = 60
     /// Drop a DONE / STOPPED / FAILED session from the fleet view after this long with no event.
     public static let finishedSessionTTL: TimeInterval = 30 * 60
 
-    /// Longest detail one-liner on a card (command, file path, pattern).
+    /// Longest detail one-liner (row activity, prompt title, error). A permission request is never cut.
     public static let detailMaxLength = 120
 
     // MARK: Agents
@@ -97,11 +180,12 @@ public enum Config {
         public let source: String          // notch-hook --source value
         public let name: String            // shown on cards
         public let processNames: [String]  // executable basenames notch-hook walks up to
+        public let icon: String            // SVG text
     }
 
     /// Every agent the app supports. Adapter and Installer entries are keyed by `source`.
     public static let agents: [Agent] = [
-        Agent(source: "claude", name: "Claude Code", processNames: ["claude"]),
+        Agent(source: "claude", name: "Claude Code", processNames: ["claude"], icon: AgentIcons.claude),
     ]
 
     public static func agent(_ source: String) -> Agent? { agents.first { $0.source == source } }
