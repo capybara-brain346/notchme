@@ -23,6 +23,18 @@ public enum Installer {
         run(home: home, install: true)
     }
 
+    /// Try again for the agents that `results` skipped: the user can install an agent while the app runs.
+    public static func installSkipped(
+        in results: [String: InstallResult],
+        home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> [String: InstallResult] {
+        let specs = Config.installSpecs.filter {
+            if case .skipped = results[$0.source] { true } else { false }
+        }
+
+        return results.merging(run(specs, home: home, install: true)) { $1 }
+    }
+
     /// Remove only our entries (command contains Config.hookMarker) and our files from every agent.
     @discardableResult
     public static func uninstallAll(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [String: InstallResult] {

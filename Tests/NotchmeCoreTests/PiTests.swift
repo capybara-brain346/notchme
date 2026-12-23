@@ -27,6 +27,19 @@ struct PiTests {
         #expect(PiGate.all.asks("Read", nil))
     }
 
+    @Test func piInstalledWhileTheAppRunsGetsTheExtension() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("notchme-pi-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let atStart = Installer.installAll(home: home)
+        #expect(Installer.installSkipped(in: atStart, home: home) == atStart)
+
+        try FileManager.default.createDirectory(at: home.appendingPathComponent(".pi"), withIntermediateDirectories: true)
+        #expect(Installer.installSkipped(in: atStart, home: home)["pi"] == .installed)
+        #expect(Installer.installSkipped(in: [:], home: home).isEmpty)
+    }
+
     /// Set NOTCHME_PI_EXTENSION=<file> to keep a copy for scripts/test-pi-extension.mjs.
     @Test func theInstallerWritesTheExtensionForPi() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("notchme-pi-\(UUID().uuidString)")

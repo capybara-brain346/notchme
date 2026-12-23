@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     )
     private var server: SocketServer?
     private var pruneTimer: Timer?
+    private var installResults: [String: InstallResult] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Theme.registerFonts()
@@ -27,8 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.server = server
         openCode.start()
 
-        pruneTimer = Timer.scheduledTimer(withTimeInterval: Config.pruneInterval, repeats: true) { [store] _ in
-            Task { @MainActor in store.prune() }
+        pruneTimer = Timer.scheduledTimer(withTimeInterval: Config.pruneInterval, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.store.prune()
+                self?.installNewAgents()
+            }
         }
         panel.show()
     }
@@ -44,10 +48,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             do { try Installer.installHookBinary(from: dir.appendingPathComponent("notch-hook")) }
             catch { NSLog("Notchme: cannot install notch-hook: \(error)") }
         }
-        statusMenu.update(Installer.installAll())
+        installResults = Installer.installAll()
+        statusMenu.update(installResults)
+    }
+
+    private func installNewAgents() {
+        let results = Installer.installSkipped(in: installResults)
+        guard results != installResults else { return }
+
+        installResults = results
+        statusMenu.update(results)
     }
 
     private func uninstall() {
+        installResults = [:] // no skipped agents: the timer must not install again after an uninstall
         statusMenu.update(Installer.uninstallAll())
     }
 }
