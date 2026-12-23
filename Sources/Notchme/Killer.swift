@@ -1,5 +1,6 @@
 import AppKit
 import NotchmeCore
+import PostHog
 
 /// Kill (technical-spec section 11): confirm, check pid and start time, SIGTERM, then SIGKILL.
 @MainActor
@@ -34,6 +35,8 @@ enum Killer {
         guard startTime(of: pid) == start else {
             return alert("Cannot kill", "Process \(pid) is gone or was reused by another program. Nothing was signaled.")
         }
+
+        PostHogSDK.shared.capture("session_killed", properties: ["agent_source": session.source])
 
         Task {
             kill(pid, SIGTERM)

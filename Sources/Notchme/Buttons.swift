@@ -1,5 +1,6 @@
 import SwiftUI
 import NotchmeCore
+import PostHog
 
 /// Button of the Panel.
 struct PanelButtonStyle: ButtonStyle {
@@ -68,13 +69,20 @@ struct SessionButtons: View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             HStack(spacing: ghost ? 0 : Config.buttonSpacing) {
                 button("Jump", "arrow.up.right.square") {
+                    track("session_jumped")
                     Jump.run(process: session.process, cwd: session.cwd, session: session.id, store: store)
                 }
 
                 if running {
-                    button("Stop", "stop.circle") { store.stop(session.id) }
+                    button("Stop", "stop.circle") {
+                        track("session_stop_requested")
+                        store.stop(session.id)
+                    }
                 } else {
-                    button("Clear", "xmark") { store.remove(session.id) }
+                    button("Clear", "xmark") {
+                        track("session_cleared")
+                        store.remove(session.id)
+                    }
                 }
 
                 if session.process.pid != nil, store.offersKill(session.id) {
@@ -82,6 +90,16 @@ struct SessionButtons: View {
                 }
             }
         }
+    }
+
+    /// Call before the action: Jump and Stop remove the pending request.
+    @MainActor
+    private func track(_ event: String) {
+        PostHogSDK.shared.capture(event, properties: [
+            "agent_source": session.source,
+            "session_state": session.state.rawValue,
+            "had_pending_request": store.requests.contains { $0.event.session == session.id },
+        ])
     }
 
     private func button(_ label: String, _ symbol: String, tint: Color = Theme.text, action: @escaping () -> Void) -> some View {
