@@ -16,30 +16,36 @@ public enum Installer {
         try FileWrite.write(Data(contentsOf: url), to: Config.hookPath, backup: false, mode: 0o755)
     }
 
-    /// Write our hook entries for every agent found on this Mac. Runs at every app start; skips unchanged files.
+    /// Write our hook entries or files for every agent found on this Mac. Runs at every app start; skips unchanged files.
     /// `home` is injectable so tests run against a temp directory.
     @discardableResult
     public static func installAll(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [String: InstallResult] {
         run(home: home, install: true)
     }
 
-    /// Remove only our entries (command contains Config.hookMarker) from every agent config.
+    /// Remove only our entries (command contains Config.hookMarker) and our files from every agent.
     @discardableResult
     public static func uninstallAll(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [String: InstallResult] {
         run(home: home, install: false)
     }
 
-    private static func run(home: URL, install: Bool) -> [String: InstallResult] {
+    static func run(_ specs: [InstallSpec] = Config.installSpecs, home: URL, install: Bool) -> [String: InstallResult] {
         var results: [String: InstallResult] = [:]
 
-        for spec in Config.installSpecs {
+        for spec in specs {
             guard FileManager.default.fileExists(atPath: home.appendingPathComponent(spec.detect).path) else {
                 results[spec.source] = .skipped("\(spec.detect) not found")
                 continue
             }
 
             do {
-                let changed = try JSONHooks.apply(spec, home: home, install: install)
+                let url = home.appendingPathComponent(spec.path)
+                let changed = switch spec.format {
+                case .hooks(let events, let unit):
+                    try JSONHooks.apply(spec, events, unit: unit, to: url, install: install)
+                case .file(let contents):
+                    try ManagedFile.apply(contents, to: url, install: install)
+                }
                 results[spec.source] = changed ? (install ? .installed : .removed) : .unchanged
             } catch let error as InstallError {
                 results[spec.source] = .failed(error.message)

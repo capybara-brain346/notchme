@@ -4,12 +4,12 @@ import Foundation
 /// (comments never parse and are refused as invalid JSON); upgrade to a text-level editor if users complain.
 enum JSONHooks {
     /// Returns true when the file changed.
-    static func apply(_ spec: InstallSpec, home: URL, install: Bool) throws -> Bool {
-        let url = home.appendingPathComponent(spec.path)
+    static func apply(_ spec: InstallSpec, _ events: [HookEvent], unit: TimeoutUnit, to url: URL, install: Bool) throws -> Bool {
         let original = try readRoot(url)
         var root = original
+        let wanted = install ? events.map { ($0.name, entry(spec, $0, unit: unit)) } : []
 
-        update(&root, spec, install: install)
+        update(&root, Dictionary(uniqueKeysWithValues: wanted))
 
         if NSDictionary(dictionary: root).isEqual(to: original) { return false }
 
@@ -17,7 +17,7 @@ enum JSONHooks {
         return try FileWrite.write(data + Data("\n".utf8), to: url)
     }
 
-    private static func readRoot(_ url: URL) throws -> [String: Any] {
+    static func readRoot(_ url: URL) throws -> [String: Any] {
         guard let data = try FileWrite.read(url) else { return [:] }
         if data.allSatisfy({ $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) { return [:] }
 
@@ -28,23 +28,33 @@ enum JSONHooks {
         return root
     }
 
-    private static func update(_ root: inout [String: Any], _ spec: InstallSpec, install: Bool) {
+    /// `wanted` holds our one entry for each event; it is empty to uninstall.
+    private static func update(_ root: inout [String: Any], _ wanted: [String: [String: Any]]) {
         let before = root["hooks"] as? [String: Any] ?? [:]
         var map = before
 
         for (event, value) in before {
             guard let list = value as? [Any] else { continue }
+            // Codex trusts a hook by its position: a list that is already right stays as it is.
+            if let entry = wanted[event], holdsOnly(entry, list) { continue }
+
             let kept = strip(list)
             map[event] = kept.isEmpty ? nil : kept
         }
 
-        if install {
-            for event in spec.events {
-                map[event.name] = (map[event.name] as? [Any] ?? []) + [entry(spec, event)]
-            }
+        for (event, entry) in wanted {
+            let list = map[event] as? [Any] ?? []
+            if !holdsOnly(entry, list) { map[event] = list + [entry] }
         }
 
         if !map.isEmpty { root["hooks"] = map } else if !before.isEmpty { root["hooks"] = nil }
+    }
+
+    /// True when `entry` is in the list once and nothing else of ours is.
+    private static func holdsOnly(_ entry: [String: Any], _ list: [Any]) -> Bool {
+        let others = list.filter { !(($0 as? NSDictionary)?.isEqual(to: entry) ?? false) }
+
+        return others.count == list.count - 1 && NSArray(array: strip(others)).isEqual(to: others)
     }
 
     /// Removes our entries. A group {hooks:[...]} keeps the user's handlers and goes away when none are left.
@@ -62,7 +72,7 @@ enum JSONHooks {
         }
     }
 
-    private static func isOurs(_ item: Any) -> Bool {
+    static func isOurs(_ item: Any) -> Bool {
         guard JSONSerialization.isValidJSONObject([item]),
               let data = try? JSONSerialization.data(withJSONObject: [item]),
               let text = String(data: data, encoding: .utf8) else { return false }
@@ -70,10 +80,10 @@ enum JSONHooks {
         return text.contains(Config.hookMarker)
     }
 
-    private static func entry(_ spec: InstallSpec, _ event: HookEvent) -> [String: Any] {
+    private static func entry(_ spec: InstallSpec, _ event: HookEvent, unit: TimeoutUnit) -> [String: Any] {
         let cmd = Installer.command(spec, event: event)
-        let handler: [String: Any] = ["type": "command", "command": cmd, "timeout": event.timeout]
+        let handler: [String: Any] = ["type": "command", "command": cmd, "timeout": event.timeout * unit.rawValue]
 
-        return ["matcher": Config.claudeMatcher, "hooks": [handler]]
+        return ["matcher": Config.hookMatcher, "hooks": [handler]]
     }
 }

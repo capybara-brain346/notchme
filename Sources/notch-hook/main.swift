@@ -4,62 +4,15 @@ import Darwin
 // notch-hook: agent hook command. Reads the agent JSON on stdin, sends one line to the Socket, prints the reply.
 // No NotchmeCore dependency (fast start). Always exits 0: a hook failure must never break the agent.
 
-// Duplicates of Config.termEnvKeys and Config.socketPath: this binary cannot import NotchmeCore.
-let termEnvKeys = [
-    "TERM_PROGRAM", "__CFBundleIdentifier", "ITERM_SESSION_ID", "TMUX", "TMUX_PANE",
-    "CMUX_SURFACE_ID", "CMUX_WORKSPACE_ID", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ZELLIJ_SESSION_NAME",
-    "CLAUDE_CODE_HOST_SESSION_ID",
-]
+// Duplicate of Config.socketPath: this binary cannot import NotchmeCore.
 let socketPath = NSHomeDirectory() + "/Library/Application Support/Notchme/notch.sock"
 let nonBlockingTimeout = 2
 let blockingTimeout = 86400 - 10
-// Duplicate of Config.agents processNames (this binary cannot import NotchmeCore).
-let processNames: [String: Set<String>] = ["claude": ["claude"]]
 
 func arg(_ name: String) -> String? {
     let a = CommandLine.arguments
     guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
     return a[i + 1]
-}
-
-func bsdInfo(_ pid: Int32) -> proc_bsdinfo? {
-    var info = proc_bsdinfo()
-    let n = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size))
-    return n == Int32(MemoryLayout<proc_bsdinfo>.size) ? info : nil
-}
-
-func exePath(_ pid: Int32) -> String {
-    var buf = [CChar](repeating: 0, count: 4096)
-    return proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 ? String(cString: buf) : ""
-}
-
-/// The agent process: the first ancestor whose executable basename is in the source's name list, else nil.
-func findAgent(source: String) -> proc_bsdinfo? {
-    guard let names = processNames[source] else { return nil }
-
-    var pid = getppid()
-
-    for _ in 0..<8 {
-        guard pid > 1, let info = bsdInfo(pid) else { break }
-
-        // Any path component: Claude's native binary resolves to .../claude/versions/<version>.
-        if !names.isDisjoint(with: (exePath(pid) as NSString).pathComponents) { return info }
-
-        pid = Int32(bitPattern: info.pbi_ppid)
-    }
-
-    return nil
-}
-
-func ttyName() -> String? {
-    let fd = open("/dev/tty", O_RDONLY | O_NOCTTY)
-    defer { if fd >= 0 { close(fd) } }
-
-    for f in [fd, 2, 0] where f >= 0 {
-        if let t = ttyname(f) { return String(cString: t) }
-    }
-
-    return nil
 }
 
 /// Connect only to a socket we own, and only if the peer is us.
@@ -115,6 +68,11 @@ func readAll(_ fd: Int32) -> Data {
     return out
 }
 
+/// Tells the caller that nobody decided. That is not the same as an app that does not run.
+func reportNoReply() {
+    FileHandle.standardError.write(Data("no reply\n".utf8))
+}
+
 func run() {
     guard let source = arg("--source") else { return }
     let block = CommandLine.arguments.contains("--block")
@@ -125,28 +83,58 @@ func run() {
     guard let fd = connectSocket() else { return }
     defer { close(fd) }
 
-    let payload = (try? JSONSerialization.jsonObject(with: stdin, options: .fragmentsAllowed)) ?? [String: Any]()
-    let agent = findAgent(source: source)
+    // The app never sees a payload that does not parse, so a request must not pass as "no opinion".
+    guard let payload = try? JSONSerialization.jsonObject(with: stdin, options: .fragmentsAllowed) else {
+        if block { reportNoReply() }
+        return
+    }
+
+    // --pid: the sender knows which process is the agent (Pi, the OpenCode plugin).
+    let agent = arg("--pid").flatMap { Int32($0) }.flatMap(bsdInfo) ?? findAgent(source: source)
 
     var term: [String: String] = [:]
     for k in termEnvKeys { if let v = ProcessInfo.processInfo.environment[k] { term[k] = v } }
 
-    var msg: [String: Any] = ["v": 1, "source": source, "term": term, "payload": payload]
-    if let a = agent { msg["pid"] = Int(a.pbi_pid); msg["pid_start"] = Int(a.pbi_start_tvsec) }
-    if let t = ttyName() { msg["tty"] = t }
+    // Codex runs hooks without a terminal of their own: then the agent's one.
+    var tty = bsdInfo(getpid()).flatMap(controllingTTY) ?? agent.flatMap(controllingTTY)
+    var msg: [String: Any] = ["v": 1, "source": source, "payload": payload]
 
-    guard var line = try? JSONSerialization.data(withJSONObject: msg, options: [.withoutEscapingSlashes]) else { return }
+    if source == "codex", let a = agent, isCodexDaemon(Int32(bitPattern: a.pbi_pid)) {
+        // No pid: Kill would end every session of the daemon.
+        let found = ((payload as? [String: Any])?["cwd"] as? String).flatMap(codexTerminal)
+        (tty, term) = (found?.tty, found?.term ?? [:])
+    } else if let a = agent {
+        msg["pid"] = Int(a.pbi_pid)
+        msg["pid_start"] = Int(a.pbi_start_tvsec)
+    }
+
+    msg["term"] = term
+    if let t = tty { msg["tty"] = t }
+
+    guard var line = try? JSONSerialization.data(withJSONObject: msg, options: [.withoutEscapingSlashes]) else {
+        if block { reportNoReply() }
+        return
+    }
+
     line.append(0x0A)
 
     var tv = timeval(tv_sec: block ? blockingTimeout : nonBlockingTimeout, tv_usec: 0)
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
 
-    guard writeAll(fd, line) else { return }
-    shutdown(fd, SHUT_WR)
+    var answer = Data()
 
-    guard let reply = try? JSONSerialization.jsonObject(with: readAll(fd), options: .fragmentsAllowed) as? [String: Any],
-          let out = reply["stdout"], !(out is NSNull),
+    if writeAll(fd, line) {
+        shutdown(fd, SHUT_WR)
+        answer = readAll(fd)
+    }
+
+    let reply = try? JSONSerialization.jsonObject(with: answer, options: .fragmentsAllowed) as? [String: Any]
+
+    // The app always answers a message that it can read. No line: it died while the caller waited, or could not read it.
+    if block, reply == nil { reportNoReply() }
+
+    guard let out = reply?["stdout"], !(out is NSNull),
           var data = try? JSONSerialization.data(withJSONObject: out, options: [.fragmentsAllowed, .withoutEscapingSlashes])
     else { return }
 

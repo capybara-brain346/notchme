@@ -76,4 +76,65 @@ struct InstallerTests {
         #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) != nil)
         #expect(try String(contentsOf: real, encoding: .utf8).contains(Config.hookMarker))
     }
+
+    /// Codex trusts a hook by its position, so a start of the app must not move our entry.
+    @Test func codexKeepsThePositionAndReadsTheTrust() throws {
+        let file = try make(".codex", file: "config.toml").deletingLastPathComponent().appendingPathComponent("hooks.json")
+        #expect(Installer.installAll(home: home)["codex"] == .installed)
+        #expect(!CodexTrust.isTrusted(home: home))
+
+        // The user adds a group after ours.
+        var root = try json(file) as! [String: Any]
+        var hooks = root["hooks"] as! [String: Any]
+        hooks["Stop"] = hooks["Stop"] as! [Any] + [["hooks": [["type": "command", "command": "echo user"]]]]
+        root["hooks"] = hooks
+        try JSONSerialization.data(withJSONObject: root).write(to: file)
+
+        #expect(Installer.installAll(home: home)["codex"] == .unchanged)
+
+        let records = hooks.keys.map { event in
+            let name = event.replacing(#/([a-z])([A-Z])/#) { "\($0.1)_\($0.2)" }.lowercased()
+            return "[hooks.state.\"\(file.path):\(name):0:0\"]\ntrusted_hash = \"sha256:abc\"\n"
+        }
+        let config = file.deletingLastPathComponent().appendingPathComponent("config.toml")
+        try records.joined(separator: "\n").write(to: config, atomically: true, encoding: .utf8)
+
+        #expect(CodexTrust.isTrusted(home: home))
+
+        try records.dropLast().joined(separator: "\n").write(to: config, atomically: true, encoding: .utf8)
+        #expect(!CodexTrust.isTrusted(home: home))
+    }
+
+    @Test func geminiTimeoutsAreInMilliseconds() throws {
+        let file = try make(".gemini", file: "settings.json", text: "{}")
+        #expect(Installer.installAll(home: home)["gemini"] == .installed)
+
+        let hooks = try #require(json(file)["hooks"] as? [String: [[String: Any]]])
+        let handler = try #require(hooks["BeforeTool"]?.first?["hooks"] as? [[String: Any]])
+        #expect(handler.first?["timeout"] as? Int == Config.nonBlockingHookTimeout * 1000)
+    }
+
+    @Test func ourFileIsWrittenAndRemovedButAForeignOneStays() throws {
+        let contents = Config.fileMarker + "\nexport default 1\n"
+        let spec = InstallSpec(source: "sample", detect: ".sample", path: ".sample/ext/notchme/index.ts", format: .file(contents))
+        let folder = home.appendingPathComponent(".sample/ext/notchme")
+        let file = folder.appendingPathComponent("index.ts")
+        _ = try make(".sample")
+
+        #expect(Installer.run([spec], home: home, install: true)["sample"] == .installed)
+        #expect(Installer.run([spec], home: home, install: true)["sample"] == .unchanged)
+        #expect(try String(contentsOf: file, encoding: .utf8) == contents)
+        #expect(Installer.run([spec], home: home, install: false)["sample"] == .removed)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+
+        _ = try make(".sample/ext/notchme", file: "index.ts", text: "the user's file")
+
+        for install in [true, false] {
+            guard case .failed = Installer.run([spec], home: home, install: install)["sample"] else {
+                Issue.record("expected .failed")
+                return
+            }
+        }
+        #expect(try String(contentsOf: file, encoding: .utf8) == "the user's file")
+    }
 }

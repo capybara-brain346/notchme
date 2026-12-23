@@ -72,7 +72,7 @@ struct RowActions: View {
                 .frame(width: Config.rowActionSize, height: Config.rowActionSize)
 
             button("Jump to \(name)", "arrow.up.right.square") {
-                Jump.run(process: session.process, cwd: session.cwd, session: session.id, store: store)
+                Jump.run(session, store: store)
             }
 
             button("Clear \(name)", "xmark") {
@@ -103,13 +103,28 @@ struct RowActions: View {
     }
 }
 
-/// Answer buttons of a request, on the right.
+/// Answer buttons of a request, on the right. A passive request has Jump instead: only the terminal can answer it.
 struct RequestFooter<Answers: View>: View {
+    let request: PendingRequest
+    let store: Store
     @ViewBuilder let answers: Answers
 
     var body: some View {
-        HStack(spacing: Config.buttonSpacing) { answers }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.top, 2)
+        HStack(spacing: Config.buttonSpacing) {
+            if request.event.canAnswer {
+                answers
+            } else {
+                Text("Answer in the terminal").font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary)
+
+                Spacer(minLength: 0)
+
+                Button("Jump") {
+                    if let session = store.sessions[request.event.session] { Jump.run(session, store: store) }
+                }
+                .buttonStyle(PanelButtonStyle(variant: .primary))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.top, 2)
     }
 }

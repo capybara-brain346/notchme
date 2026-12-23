@@ -94,9 +94,13 @@ private struct PermissionBody: View {
                 TextBox(text: d, font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
             }
 
-            RequestFooter {
+            RequestFooter(request: request, store: store) {
                 Button("Deny") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
-                Button("Always allow") { store.decide(request.id, .alwaysAllow) }.buttonStyle(PanelButtonStyle(variant: .outline))
+
+                if request.event.canAlwaysAllow {
+                    Button("Always allow") { store.decide(request.id, .alwaysAllow) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                }
+
                 Button("Allow") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
         }
@@ -115,7 +119,7 @@ private struct PlanBody: View {
                 TextBox(text: d, font: Theme.font(Config.bodyFontSize), maxHeight: Config.planMaxHeight)
             }
 
-            RequestFooter {
+            RequestFooter(request: request, store: store) {
                 Button("Keep planning") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
                 Button("Approve") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
@@ -136,6 +140,11 @@ private struct QuestionBody: View {
     private func answer(_ q: Question) -> [String] {
         let text = (otherText[q.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return (picked[q.id] ?? []) + (otherOn.contains(q.id) && !text.isEmpty ? [text] : [])
+    }
+
+    /// Each question that needs an answer has one, and there is at least one answer.
+    private var canSubmit: Bool {
+        questions.allSatisfy { $0.optional || !answer($0).isEmpty } && questions.contains { !answer($0).isEmpty }
     }
 
     private func choose(_ q: Question, _ label: String) {
@@ -167,15 +176,16 @@ private struct QuestionBody: View {
                     Heading(text: q.text)
                 }
 
-                options(q)
+                // Shown, but only the terminal can pick one.
+                options(q).disabled(!request.event.canAnswer)
             }
 
-            RequestFooter {
+            RequestFooter(request: request, store: store) {
                 Button("Submit") {
                     store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
                 }
                 .buttonStyle(PanelButtonStyle(variant: .primary))
-                .disabled(!questions.allSatisfy { !answer($0).isEmpty })
+                .disabled(!canSubmit)
             }
         }
     }
@@ -188,7 +198,7 @@ private struct QuestionBody: View {
                 }
             }
 
-            if q.allowsOther {
+            if q.allowsOther, request.event.canAnswer {
                 OptionRow(title: "Other", detail: "Type your own answer", on: otherOn.contains(q.id), multi: q.multiSelect) { toggleOther(q) }
 
                 if otherOn.contains(q.id) {

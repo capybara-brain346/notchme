@@ -8,6 +8,18 @@ enum HookPayload {
         "pretooluse": .toolStart, "posttooluse": .toolEnd, "posttoolusefailure": .toolEnd,
         "stop": .turnEnd, "stopfailure": .error, "interrupt": .interrupted, "permissionrequest": .permission,
         "notification": .idle,
+        // Gemini.
+        "beforeagent": .prompt, "afteragent": .turnEnd, "beforetool": .toolStart, "aftertool": .toolEnd,
+        // Codex: a failed model request is the only sign of a failed turn.
+        "postmodelrequest": .error,
+        // Ours: the Pi extension and the OpenCode plugin.
+        "attach": .attach, "stoplistener": .stopListener,
+    ]
+
+    /// One name per tool for all agents, so that the UI shows a shell or an edit the same way.
+    private static let toolNames = [
+        "run_shell_command": "Bash", "bash": "Bash", "shell": "Bash", "replace": "Edit", "edit": "Edit",
+        "write_file": "Write", "write": "Write", "read_file": "Read", "read": "Read",
     ]
 
     static func name(_ msg: HookMessage) -> String {
@@ -22,17 +34,16 @@ enum HookPayload {
     /// The Event fields read the same way for every kind. Callers adjust kind, detail and questions.
     static func base(_ msg: HookMessage, _ session: String, _ kind: EventKind) -> Event {
         let p = msg.payload
-        let tool = p.first("tool_name")
+        let tool = p.first("tool_name").map { toolNames[$0] ?? $0 }
         let input = p["tool_input"]
 
         var e = Event(
             session: session, source: msg.source, kind: kind, tool: tool, detail: detail(kind, p, input), cwd: p.first("cwd"),
             process: AgentProcess(pid: msg.pid, pidStart: msg.pid_start, tty: msg.tty, term: msg.term),
             input: input, tasks: tasks(tool, input),
-            result: kind == .turnEnd ? p.first("last_assistant_message") : nil
+            result: kind == .turnEnd ? p.first("last_assistant_message", "prompt_response") : nil
         )
         e.agent = p.first("agent_id")
-        e.transcript = p.first("transcript_path")
 
         return e
     }
@@ -45,15 +56,16 @@ enum HookPayload {
                 o.first("label").map { QuestionOption(label: $0, description: o.first("description")) }
             }
 
-            return Question(id: text, text: text, header: q.first("header"), options: options,
-                            multiSelect: q["multiSelect"]?.bool ?? false)
+            return Question(id: q.first("id") ?? text, text: text, header: q.first("header"), options: options,
+                            multiSelect: q["multiSelect"]?.bool ?? false, allowsOther: q["allowsOther"]?.bool ?? true, optional: q["optional"]?.bool ?? false)
         }
     }
 
     // MARK: Fields
 
     private static func tasks(_ tool: String?, _ input: JSON?) -> (done: Int, total: Int)? {
-        guard tool == "TodoWrite", let todos = input?["todos"]?.array else { return nil }
+        // Codex names its list "plan", and only its update_plan tool sends one.
+        guard let todos = input?["todos"]?.array ?? (tool == "update_plan" ? input?["plan"]?.array : nil) else { return nil }
 
         return (todos.filter { $0["status"]?.string == "completed" }.count, todos.count)
     }
@@ -71,7 +83,18 @@ enum HookPayload {
             if let v = input?[key], let t = text(v) { return kind == .permission ? t : oneLine(t) }
         }
 
-        return nil
+        // Nor may it hide what it asks for.
+        return kind == .permission ? fields(input) : nil
+    }
+
+    /// Each field of a tool input as "name: value". nil when there is none.
+    static func fields(_ input: JSON?, except: String? = nil) -> String? {
+        let lines = (input?.object ?? [:])
+            .filter { $0.key != except && $0.value != .null }
+            .sorted { $0.key < $1.key }
+            .map { "\($0.key): \($0.value.string ?? String(decoding: $0.value.data(), as: UTF8.self))" }
+
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
     /// A string, or an argv array joined by spaces (MCP tools choose their own input shape).

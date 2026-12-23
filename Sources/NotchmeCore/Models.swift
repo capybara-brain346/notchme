@@ -45,6 +45,8 @@ public struct AgentProcess: Equatable, Sendable {
 
 public enum EventKind: String, Sendable {
     case sessionStart, prompt, toolStart, toolEnd, permission, question, plan, idle, turnEnd, sessionEnd, error, interrupted, needsInput
+    case attach                             // the terminal of a session: it never changes a state
+    case stopListener                       // a connection that waits to be answered when the user presses Stop
 }
 
 public struct QuestionOption: Equatable, Sendable {
@@ -60,11 +62,12 @@ public struct Question: Equatable, Sendable {
     public var options: [QuestionOption]
     public var multiSelect: Bool
     public var allowsOther: Bool
+    public var optional: Bool
 
     public init(id: String, text: String, header: String? = nil, options: [QuestionOption],
-                multiSelect: Bool = false, allowsOther: Bool = true) {
+                multiSelect: Bool = false, allowsOther: Bool = true, optional: Bool = false) {
         self.id = id; self.text = text; self.header = header; self.options = options
-        self.multiSelect = multiSelect; self.allowsOther = allowsOther
+        self.multiSelect = multiSelect; self.allowsOther = allowsOther; self.optional = optional
     }
 }
 
@@ -84,6 +87,9 @@ public struct Event: Sendable {
     public var agent: String? = nil         // subagent id; nil on the main thread
     public var transcript: String? = nil    // path of the session's JSONL transcript
     public var suggestions: [JSON] = []     // permission_suggestions of a PermissionRequest: the agent's own "always allow" rules
+    public var title: String? = nil         // session title that the agent gives; it wins over the prompt
+    public var canAnswer: Bool = true       // false: a "passive" request, the agent can be answered only in its terminal
+    public var canAlwaysAllow: Bool = true  // false: no "Always allow" button
 
     public init(session: String, source: String, kind: EventKind, tool: String? = nil, detail: String? = nil,
                 cwd: String? = nil, process: AgentProcess = AgentProcess(), input: JSON? = nil,

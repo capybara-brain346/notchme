@@ -13,6 +13,8 @@ public enum Config {
 
     /// Our installer entries are the ones whose command contains this marker. Keep fixed: a changed value orphans the entries of an existing install.
     public static let hookMarker = "notch-hook --source"
+    /// A file that the Installer writes must hold this line; it does not replace or remove a file without it.
+    public static let fileMarker = "// Managed by Notchme. Changes are overwritten."
 
     // MARK: Socket
 
@@ -45,10 +47,36 @@ public enum Config {
     // MARK: Stop and kill
 
     public static let stopReason = "Stopped from notch"
+    /// What an agent reads when the user denies and the reply needs a message.
+    public static let denyReason = "Denied by the user in Notchme"
     /// Show Kill when a soft stop has no effect after this long.
     public static let killOfferDelay: TimeInterval = 10
     /// SIGTERM, then SIGKILL after this long.
     public static let killGrace: TimeInterval = 3
+
+    // MARK: Pi approvals
+
+    /// UserDefaults key of the choice in the status menu.
+    public static let piGateKey = "piGate"
+    public static let piGateDefault = PiGate.off          // Pi has no permission prompts by design
+    /// Tools that "Commands and file changes" holds.
+    public static let piWriteTools: Set<String> = ["Bash", "Edit", "Write"]
+    /// What Pi reads when it has no way to ask the user.
+    public static let piUnaskedReason = "Notchme could not ask for approval"
+
+    /// Regular expressions of the commands that "Dangerous commands" holds. A flag counts only in the same simple command.
+    /// shortcut: a text match, not a shell parser: an obfuscated command passes, a quoted one also asks.
+    public static let dangerousCommands = [
+        #"(?<![-\w.])rm\b[^;&|\n]*\s(-[a-zA-Z]*[rRf][a-zA-Z]*|--recursive|--force)(?![-\w])"#,
+        #"(?<![-\w.])sudo(?![-\w])"#,
+        #"(?<![-\w.])(chmod|chown)\b[^;&|\n]*\s(-[a-zA-Z]*R[a-zA-Z]*|--recursive|0?777)(?![-\w])"#,
+        #"(?<![-\w.])git\b[^;&|\n]*\spush\b[^;&|\n]*\s(-[a-zA-Z]*f[a-zA-Z]*|--force[-\w]*)(?![-\w])"#,
+        #"(?<![-\w.])git\b[^;&|\n]*\sreset\b[^;&|\n]*\s--hard(?![-\w])"#,
+        #"(?<![-\w.])git\b[^;&|\n]*\sclean\b[^;&|\n]*\s(-[a-zA-Z]*f[a-zA-Z]*|--force)(?![-\w])"#,
+        #"(?<![-\w.])dd\b[^;&|\n]*\sof="#,
+        #"(?<![-\w])mkfs(?![-\w])"#,
+        #"(?<![-\w.])(curl|wget)\b[^;&\n]*\|\s*(sudo\s+)?(/[\w/]*/)?(ba|z|da|k)?sh(?![-\w.])"#,
+    ]
 
     // MARK: Jump
 
@@ -76,6 +104,21 @@ public enum Config {
     public static let ghosttyBundleId = "com.mitchellh.ghostty"
     public static let weztermBundleId = "com.github.wez.wezterm"
     public static let kittyBundleId = "net.kovidgoyal.kitty"
+
+    // MARK: OpenCode
+
+    /// The services register themselves here, relative to the home directory.
+    /// shortcut: an app from Finder does not see XDG_STATE_HOME; read it when a user moves the folder.
+    public static let openCodeStateDir = ".local/state/opencode"
+    /// The password of a service goes only to these hosts.
+    public static let openCodeLoopbackHosts: Set<String> = ["127.0.0.1", "localhost", "::1"]
+    /// The wait between two looks for services, and before a new connection.
+    public static let openCodePollInterval: TimeInterval = 3
+    public static let openCodeRequestTimeout: TimeInterval = 10
+    /// The event stream has a heartbeat each 15 s: this much silence means that it is dead.
+    public static let openCodeSilenceTimeout: TimeInterval = 45
+    /// How often the TUI plugin looks at the session that the TUI shows.
+    public static let openCodeRouteMilliseconds = 500
 
     // MARK: Session info
 
@@ -190,19 +233,35 @@ public enum Config {
     public struct Agent: Sendable {
         public let source: String          // notch-hook --source value
         public let name: String            // shown on cards
-        public let processNames: [String]  // executable basenames notch-hook walks up to
+        public let processNames: [String]  // notch-hook walks up to these; empty when the sender gives --pid
         public let icon: String            // SVG text
     }
 
     /// Every agent the app supports. Adapter and Installer entries are keyed by `source`.
     public static let agents: [Agent] = [
         Agent(source: "claude", name: "Claude Code", processNames: ["claude"], icon: AgentIcons.claude),
+        Agent(source: "codex", name: "Codex", processNames: ["codex"], icon: AgentIcons.openai),
+        Agent(source: "gemini", name: "Gemini CLI", processNames: ["gemini", "gemini.js", "gemini-cli"], icon: AgentIcons.gemini),
+        Agent(source: "opencode", name: "OpenCode", processNames: [], icon: AgentIcons.opencode),
+        Agent(source: "pi", name: "Pi", processNames: [], icon: AgentIcons.pi),
     ]
 
     public static func agent(_ source: String) -> Agent? { agents.first { $0.source == source } }
 }
 
 // MARK: Hook events per agent
+
+/// The unit of the timeout in an agent's config: the value of one second.
+public enum TimeoutUnit: Int, Sendable {
+    case seconds = 1
+    case milliseconds = 1000
+}
+
+/// What the Installer writes for one agent.
+public enum InstallFormat: Sendable {
+    case hooks([HookEvent], unit: TimeoutUnit = .seconds)  // entries in a JSON hooks file
+    case file(String)                                      // one file of ours: its contents, with Config.fileMarker
+}
 
 /// One hook the Installer registers. `timeout` is in seconds.
 public struct HookEvent: Sendable {
@@ -211,17 +270,17 @@ public struct HookEvent: Sendable {
     public let blocks: Bool           // notch-hook gets --block
 }
 
-/// Where the Installer writes hooks for one agent. All paths are relative to the home directory.
+/// Where the Installer writes for one agent. All paths are relative to the home directory.
 public struct InstallSpec: Sendable {
     public let source: String
     public let detect: String            // agent is installed when this directory exists
-    public let path: String              // config file
-    public let events: [HookEvent]
+    public let path: String              // config file, or our file
+    public let format: InstallFormat
 }
 
 extension Config {
-    /// Matcher of every Claude hook group.
-    public static let claudeMatcher = ""
+    /// Matcher of every hook group.
+    public static let hookMatcher = ""
 
     /// Only permission requests block. Never a plain tool event: that would stall every tool call.
     private static func events(_ names: [String], blocking: Set<String> = []) -> [HookEvent] {
@@ -235,8 +294,23 @@ extension Config {
     private static let claudeEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
                                        "PermissionRequest", "Notification", "Stop", "StopFailure", "Interrupt", "SessionEnd"]
 
+    private static let codexEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostModelRequest",
+                                      "PermissionRequest", "Stop", "Interrupt", "SessionEnd"]
+
+    private static let geminiEvents = ["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool",
+                                       "Notification"]
+
     public static let installSpecs: [InstallSpec] = [
         InstallSpec(source: "claude", detect: ".claude", path: ".claude/settings.json",
-                    events: events(claudeEvents, blocking: ["PermissionRequest"])),
+                    format: .hooks(events(claudeEvents, blocking: ["PermissionRequest"]))),
+        // Codex refuses a hooks.json with top-level keys other than "description" and "hooks".
+        InstallSpec(source: "codex", detect: ".codex", path: ".codex/hooks.json",
+                    format: .hooks(events(codexEvents, blocking: ["PermissionRequest"]))),
+        InstallSpec(source: "gemini", detect: ".gemini", path: ".gemini/settings.json",
+                    format: .hooks(events(geminiEvents, blocking: []), unit: .milliseconds)),
+        InstallSpec(source: "pi", detect: ".pi", path: ".pi/agent/extensions/notchme/index.ts",
+                    format: .file(PiExtension.source)),
+        InstallSpec(source: "opencode", detect: ".config/opencode", path: ".config/opencode/plugins/notchme/tui.ts",
+                    format: .file(OpenCodePlugin.source)),
     ]
 }

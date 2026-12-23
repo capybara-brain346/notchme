@@ -5,12 +5,12 @@ import NotchmeCore
 /// Never runs a payload string as a command: every external program gets its own argument list.
 @MainActor
 enum Jump {
-    static func run(process: AgentProcess, cwd: String?, session: String, store: Store) {
-        store.release(session)
-        Task { await jump(process, cwd) }
+    static func run(_ session: Session, store: Store) {
+        store.release(session.id)
+        Task { await jump(session.process) }
     }
 
-    private static func jump(_ p: AgentProcess, _ cwd: String?) async {
+    private static func jump(_ p: AgentProcess) async {
         let t = p.term
         let bundle = t["__CFBundleIdentifier"] ?? t["TERM_PROGRAM"].flatMap { Config.termProgramBundleIds[$0] }
 
