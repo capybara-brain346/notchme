@@ -114,6 +114,25 @@ struct InstallerTests {
         #expect(handler.first?["timeout"] as? Int == Config.nonBlockingHookTimeout * 1000)
     }
 
+    @Test func antigravityAddsItsGroupNextToTheOtherOnes() throws {
+        let user = #"{"cmux":{"Stop":[{"type":"command","command":"echo cmux"}]}}"#
+        let file = try make(".gemini/config", file: "hooks.json", text: user)
+        _ = try make(".gemini/antigravity-cli")
+        let original = try json(file)
+
+        #expect(Installer.installAll(home: home)["antigravity"] == .installed)
+        #expect(Installer.installAll(home: home)["antigravity"] == .unchanged)
+
+        let root = try #require(json(file) as? [String: [String: [[String: Any]]]])
+        #expect(root["cmux"] as NSDictionary? == original["cmux"] as? NSDictionary)
+        #expect(root["notchme"]?["Stop"]?.first?["type"] as? String == "command")
+        #expect(root["notchme"]?["PreInvocation"]?.first?["timeout"] as? Int == Config.nonBlockingHookTimeout)
+        #expect(root["notchme"]?["PreToolUse"]?.first?["hooks"] != nil)
+
+        #expect(Installer.uninstallAll(home: home)["antigravity"] == .removed)
+        #expect(try json(file) == original)
+    }
+
     @Test func ourFileIsWrittenAndRemovedButAForeignOneStays() throws {
         let contents = Config.fileMarker + "\nexport default 1\n"
         let spec = InstallSpec(source: "sample", detect: ".sample", path: ".sample/ext/notchme/index.ts", format: .file(contents))

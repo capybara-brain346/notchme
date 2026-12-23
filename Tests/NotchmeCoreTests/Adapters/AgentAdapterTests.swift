@@ -111,6 +111,46 @@ struct GeminiAdapterTests {
     }
 }
 
+struct AntigravityAdapterTests {
+    let agy = AntigravityAdapter()
+
+    func event(_ name: String, _ fields: String, conversation: String = "c1") -> Event? {
+        agy.event(from: message("antigravity",
+            #"{"hookEventName":"\#(name)","conversationId":"\#(conversation)","rootConversationId":"c1",\#(fields)}"#))
+    }
+
+    @Test func eventsOfATurnAndTheStopReplies() throws {
+        let prompt = try #require(event("PreInvocation", #""invocationNum":0,"lastUserInput":"Fix the bug""#))
+        #expect(prompt.kind == .prompt && prompt.detail == "Fix the bug")
+        #expect(prompt.session == "antigravity:c1" && prompt.agent == nil)
+
+        let next = try #require(event("PreInvocation", #""invocationNum":1"#))
+        #expect(next.kind == .toolEnd)
+        #expect(agy.reply(.stop, to: next) == ["terminationBehavior": "terminate"])
+
+        let sub = try #require(event("PreInvocation", #""invocationNum":0"#, conversation: "c2"))
+        #expect(sub.kind == .toolEnd && sub.session == "antigravity:c1" && sub.agent == "c2")
+
+        let shell = try #require(event("PreToolUse", #""toolCall":{"name":"run_command","args":{"CommandLine":"ls"}}"#))
+        #expect(shell.kind == .toolStart && shell.tool == "Bash" && shell.detail == "ls")
+        #expect(agy.reply(.stop, to: shell) == ["decision": "deny", "reason": "Stopped from notch"])
+
+        let ask = try #require(event("PreToolUse", #"""
+        "toolCall":{"name":"ask_question","args":{"questions":[
+        {"question":"Which?","options":["A",{"label":"B"}],"is_multi_select":true}]}}
+        """#))
+        #expect(ask.kind == .question && !ask.canAnswer)
+        #expect(ask.questions.first?.options.map(\.label) == ["A", "B"])
+        #expect(ask.questions.first?.multiSelect == true)
+
+        #expect(event("Stop", #""terminationReason":"NO_TOOL_CALL","error":"""#)?.kind == .turnEnd)
+        #expect(event("Stop", #""terminationReason":"USER_CANCELED""#)?.kind == .interrupted)
+
+        let failed = try #require(event("Stop", #""terminationReason":"ERROR","error":"quota""#))
+        #expect(failed.kind == .error && failed.detail == "quota")
+    }
+}
+
 struct RelayAdapterTests {
     let permission = #"{"session_id":"s1","hook_event_name":"PermissionRequest","tool_name":"bash","always":true}"#
 

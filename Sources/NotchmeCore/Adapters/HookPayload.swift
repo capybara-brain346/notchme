@@ -20,6 +20,7 @@ enum HookPayload {
     private static let toolNames = [
         "run_shell_command": "Bash", "bash": "Bash", "shell": "Bash", "replace": "Edit", "edit": "Edit",
         "write_file": "Write", "write": "Write", "read_file": "Read", "read": "Read",
+        "run_command": "Bash", "edit_file": "Edit",
     ]
 
     static func name(_ msg: HookMessage) -> String {
@@ -53,11 +54,11 @@ enum HookPayload {
             guard let text = q.first("question") else { return nil }
 
             let options = (q["options"]?.array ?? []).compactMap { o in
-                o.first("label").map { QuestionOption(label: $0, description: o.first("description")) }
+                (o.string ?? o.first("label")).map { QuestionOption(label: $0, description: o.first("description")) }
             }
 
             return Question(id: q.first("id") ?? text, text: text, header: q.first("header"), options: options,
-                            multiSelect: q["multiSelect"]?.bool ?? false, allowsOther: q["allowsOther"]?.bool ?? true, optional: q["optional"]?.bool ?? false)
+                            multiSelect: (q["multiSelect"] ?? q["is_multi_select"])?.bool ?? false, allowsOther: q["allowsOther"]?.bool ?? true, optional: q["optional"]?.bool ?? false)
         }
     }
 
@@ -78,7 +79,10 @@ enum HookPayload {
         default: break
         }
 
-        for key in ["command", "file_path", "filePath", "path", "pattern", "url", "query"] {
+        // Antigravity's keys. It sends no permission request, where one of them would hide the other fields.
+        let antigravityKeys = kind == .permission ? [] : ["CommandLine", "Path"]
+
+        for key in ["command", "file_path", "filePath", "path", "pattern", "url", "query"] + antigravityKeys {
             // The user approves what the card shows, so a permission request is never cut.
             if let v = input?[key], let t = text(v) { return kind == .permission ? t : oneLine(t) }
         }

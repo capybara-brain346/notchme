@@ -103,6 +103,9 @@ func run() {
         // No pid: Kill would end every session of the daemon.
         let found = ((payload as? [String: Any])?["cwd"] as? String).flatMap(codexTerminal)
         (tty, term) = (found?.tty, found?.term ?? [:])
+    } else if source == "antigravity", let a = agent, isAntigravityServer(Int32(bitPattern: a.pbi_pid)) {
+        // No pid: Kill would end every session of the server. Its terminal is not the session's one.
+        (tty, term) = (nil, [:])
     } else if let a = agent {
         msg["pid"] = Int(a.pbi_pid)
         msg["pid_start"] = Int(a.pbi_start_tvsec)

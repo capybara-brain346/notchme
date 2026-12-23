@@ -242,6 +242,7 @@ public enum Config {
         Agent(source: "claude", name: "Claude Code", processNames: ["claude"], icon: AgentIcons.claude),
         Agent(source: "codex", name: "Codex", processNames: ["codex"], icon: AgentIcons.openai),
         Agent(source: "gemini", name: "Gemini CLI", processNames: ["gemini", "gemini.js", "gemini-cli"], icon: AgentIcons.gemini),
+        Agent(source: "antigravity", name: "Antigravity CLI", processNames: ["agy"], icon: AgentIcons.antigravity),
         Agent(source: "opencode", name: "OpenCode", processNames: [], icon: AgentIcons.opencode),
         Agent(source: "pi", name: "Pi", processNames: [], icon: AgentIcons.pi),
     ]
@@ -268,6 +269,7 @@ public struct HookEvent: Sendable {
     public let name: String
     public let timeout: Int
     public let blocks: Bool           // notch-hook gets --block
+    var flat = false                  // the event's list holds the handlers, not {matcher, hooks} groups
 }
 
 /// Where the Installer writes for one agent. All paths are relative to the home directory.
@@ -276,17 +278,20 @@ public struct InstallSpec: Sendable {
     public let detect: String            // agent is installed when this directory exists
     public let path: String              // config file, or our file
     public let format: InstallFormat
+    var root = "hooks"                   // key of a JSON hooks file that holds our events
 }
 
 extension Config {
     /// Matcher of every hook group.
     public static let hookMatcher = ""
+    /// Antigravity names the top-level keys of its hooks.json after the tools that own them.
+    public static let antigravityHookGroup = "notchme"
 
     /// Only permission requests block. Never a plain tool event: that would stall every tool call.
-    private static func events(_ names: [String], blocking: Set<String> = []) -> [HookEvent] {
+    private static func events(_ names: [String], blocking: Set<String> = [], flat: Set<String> = []) -> [HookEvent] {
         names.map { name in
             let timeout = blocking.contains(name) ? blockingHookTimeout : nonBlockingHookTimeout
-            return HookEvent(name: name, timeout: timeout, blocks: blocking.contains(name))
+            return HookEvent(name: name, timeout: timeout, blocks: blocking.contains(name), flat: flat.contains(name))
         }
     }
 
@@ -300,6 +305,8 @@ extension Config {
     private static let geminiEvents = ["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool",
                                        "Notification"]
 
+    private static let antigravityEvents = ["PreInvocation", "PreToolUse", "Stop"]
+
     public static let installSpecs: [InstallSpec] = [
         InstallSpec(source: "claude", detect: ".claude", path: ".claude/settings.json",
                     format: .hooks(events(claudeEvents, blocking: ["PermissionRequest"]))),
@@ -308,6 +315,9 @@ extension Config {
                     format: .hooks(events(codexEvents, blocking: ["PermissionRequest"]))),
         InstallSpec(source: "gemini", detect: ".gemini", path: ".gemini/settings.json",
                     format: .hooks(events(geminiEvents, blocking: []), unit: .milliseconds)),
+        // Antigravity wraps only the handlers of tool events in a matcher group.
+        InstallSpec(source: "antigravity", detect: ".gemini/antigravity-cli", path: ".gemini/config/hooks.json",
+                    format: .hooks(events(antigravityEvents, flat: ["PreInvocation", "Stop"])), root: antigravityHookGroup),
         InstallSpec(source: "pi", detect: ".pi", path: ".pi/agent/extensions/notchme/index.ts",
                     format: .file(PiExtension.source)),
         InstallSpec(source: "opencode", detect: ".config/opencode", path: ".config/opencode/plugins/notchme/tui.ts",

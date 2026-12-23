@@ -12,6 +12,7 @@ let termEnvKeys = [
 // Duplicate of Config.agents processNames.
 private let processNames: [String: Set<String>] = [
     "claude": ["claude"], "codex": ["codex"], "gemini": ["gemini", "gemini.js", "gemini-cli"],
+    "antigravity": ["agy"],
 ]
 
 func bsdInfo(_ pid: Int32) -> proc_bsdinfo? {
@@ -85,6 +86,13 @@ func findAgent(source: String) -> proc_bsdinfo? {
     }
 
     return found
+}
+
+// MARK: Antigravity shared server
+
+/// True for `agy ... server run`: it serves many sessions, so its pid and terminal belong to none.
+func isAntigravityServer(_ pid: Int32) -> Bool {
+    arguments(pid).argv.suffix(2) == ["server", "run"]
 }
 
 // MARK: Codex shared daemon

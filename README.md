@@ -9,7 +9,7 @@
 <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/capybara-brain346/notchme"></a>
 <a href="https://github.com/capybara-brain346/notchme/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/capybara-brain346/notchme"></a>
 </p>
-<p>A notch control panel for Claude Code, Codex, Gemini CLI, OpenCode and Pi. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
+<p>A notch control panel for Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode and Pi. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
 <p><a href="https://notchme.xyz">notchme.xyz</a> has a live demo of the notch that you can try in your browser.</p>
 <p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="LICENSE">MIT license</a></p>
 </div>
@@ -45,26 +45,27 @@ To install a beta, give its tag:
 curl -fsSL https://notchme.xyz/install.sh | sh -s v0.1.0-beta.1
 ```
 
-On each start, Notchme adds its hooks to the agents that it finds on your Mac. Start a session, and it shows in the notch.
+On each start, Notchme adds its hooks to the agents that it finds on your Mac. If you install an agent while Notchme runs, Notchme adds the hooks within a minute. Start a new session, and it shows in the notch.
 
 ## Agents
 
-| | Claude Code | Codex | Gemini CLI | OpenCode 2.x | Pi |
-| --- | --- | --- | --- | --- | --- |
-| Session states, last message, Jump | Yes | Yes | Yes | Yes | Yes |
-| Allow and Deny | Yes | Yes | In the terminal | Yes | Yes, if you turn it on |
-| Always allow | Yes | No | In the terminal | Yes | Until Pi quits |
-| Answer questions | Yes | In the terminal | In the terminal | Yes | In the terminal |
-| Approve plans | Yes | In the terminal | In the terminal | No plan request | No plan request |
-| Task progress | Yes | Yes | Yes | Yes, if its todo tool is on | No |
-| Stop | At the next event | Refuses the next tools | At the next tool | At once | At once |
-| Kill | Yes | Not with the shared Codex service | Yes | No: one service runs all sessions | Yes |
-| Notchme writes to | `~/.claude/settings.json` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.config/opencode/plugins/notchme/` | `~/.pi/agent/extensions/notchme/` |
+| | Claude Code | Codex | Gemini CLI | Antigravity CLI | OpenCode 2.x | Pi |
+| --- | --- | --- | --- | --- | --- | --- |
+| Session states, last message, Jump | Yes | Yes | Yes | Yes, but no last message | Yes | Yes |
+| Allow and Deny | Yes | Yes | In the terminal | In the terminal | Yes | Yes, if you turn it on |
+| Always allow | Yes | No | In the terminal | In the terminal | Yes | Until Pi quits |
+| Answer questions | Yes | In the terminal | In the terminal | In the terminal | Yes | In the terminal |
+| Approve plans | Yes | In the terminal | In the terminal | In the terminal | No plan request | No plan request |
+| Task progress | Yes | Yes | Yes | No | Yes, if its todo tool is on | No |
+| Stop | At the next event | Refuses the next tools | At the next tool | At the next tool or model call | At once | At once |
+| Kill | Yes | Not with the shared Codex service | Yes | Not with the shared Antigravity server | No: one service runs all sessions | Yes |
+| Notchme writes to | `~/.claude/settings.json` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.gemini/config/hooks.json` | `~/.config/opencode/plugins/notchme/` | `~/.pi/agent/extensions/notchme/` |
 
 "In the terminal" means that the agent takes the answer only there. The panel then shows what the agent waits for, and a **Jump** button.
 
 - **Codex** runs new hooks only after you trust them. Start Codex and trust the Notchme hooks in the prompt, or run `/hooks`. The menu bar item shows a reminder until you do. Codex does not tell Notchme about its plan prompt.
 - **Gemini CLI** runs hooks only in folders that you trust. It sends no event when you press Esc, so the session stays "Working" until your next prompt.
+- **Antigravity CLI** sends no event for a permission prompt, so the panel cannot show that one waits: the session stays "Working". A session shows after its first prompt. Sessions on the shared server (`agy --server`) have no Jump and no Kill.
 - **OpenCode**: Notchme talks to the local OpenCode service. Sessions of `opencode serve` and `opencode --standalone` do not show. Jump needs the terminal plugin, which OpenCode loads by itself.
 - **Pi** has no permission prompts. To get them, choose **Pi approvals** in the menu bar item: dangerous commands, all commands and file changes, or all tools. The default is off. While Notchme is not running, Pi runs these tools without a question.
 
@@ -101,7 +102,7 @@ The images show sample sessions from the demo on [notchme.xyz](https://notchme.x
 
 ```mermaid
 flowchart LR
-  Hooks["Claude Code, Codex,<br/>Gemini CLI"]
+  Hooks["Claude Code, Codex,<br/>Gemini CLI, Antigravity CLI"]
   Ext["Pi extension,<br/>OpenCode plugin"]
   Service["OpenCode service"]
   Hook["notch-hook"]
@@ -159,7 +160,7 @@ To try OpenCode without a model, run `python3 scripts/fake-opencode.py <home>` w
 
 ### Which agents does Notchme support?
 
-Claude Code, Codex, Gemini CLI, OpenCode 2.x and Pi. See [Agents](#agents) for what each one can do.
+Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode 2.x and Pi. See [Agents](#agents) for what each one can do.
 
 ### Does it work on a Mac without a notch?
 
