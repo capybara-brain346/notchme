@@ -13,7 +13,7 @@ mkdir -p "$APP/Contents/MacOS"
 cp "$BIN/Notchme" "$BIN/notch-hook" "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
-cp -R Resources/Fonts "$APP/Contents/Resources/"
+cp -R Resources/Fonts Resources/AppIcon.icns "$APP/Contents/Resources/"
 codesign --force --deep -s - "$APP"
 
 ditto -c -k --keepParent "$APP" dist/Notchme.zip
