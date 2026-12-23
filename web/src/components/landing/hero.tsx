@@ -1,6 +1,6 @@
 import { siteConfig } from "@/config/site";
-import { DownloadButton, GithubButton } from "./cta";
 import { DemoToggle } from "./demo-toggle";
+import { InstallCommand } from "./install-command";
 import { HeroLogo } from "./logo";
 
 export function Hero() {
@@ -11,17 +11,14 @@ export function Hero() {
     >
       <div>
         <h1 className="text-[clamp(2.25rem,6vw,3.75rem)] leading-[1.08] font-bold tracking-[-0.035em] text-balance">
-          Answer <span className="highlight">Claude Code</span> from your Mac <span className="highlight">notch</span>.
+          {siteConfig.tagline}
         </h1>
         <p className="mt-6 max-w-xl text-lg text-pretty text-muted-foreground">
-          See every running session. Approve permissions, answer questions and approve plans without leaving what you do.
+          {siteConfig.intro}
         </p>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <DownloadButton />
-          <GithubButton />
-        </div>
-        <p className="mt-5 text-sm text-muted-foreground">{siteConfig.requirements}</p>
+        <InstallCommand className="mt-8" />
+        <p className="mt-3 text-sm text-muted-foreground">{siteConfig.requirements}</p>
       </div>
 
       <div className="flex flex-col items-center gap-4">

@@ -1,16 +1,24 @@
 const platform = "macOS 14 or later · Apple Silicon";
+const tagline = "A simpler way to interact with your agents on your Mac";
+// public/install.sh names the domain too: change both together.
+const url = "https://notchme.xyz";
 const githubUrl = "https://github.com/capybara-brain346/notchme";
 
 /** Every link, requirement and SEO value of the site. */
 export const siteConfig = {
   name: "Notchme",
-  // Not registered yet: confirm the domain before the first deploy.
-  url: "https://notchme.app",
-  title: "Notchme — Claude Code permissions and questions in your Mac notch",
+  url,
+  tagline,
+  title: "Notchme: the Mac notch app for Claude Code",
   description:
-    "A native macOS notch control panel for Claude Code. See every session, approve permissions and answer questions from the notch. Nothing stored on disk.",
+    "See every Claude Code session in the notch of your Mac. Approve permissions, answer questions and approve plans without opening the terminal. Free, for macOS 14 or later.",
+  /** First paragraph of the page: it says what the app is, for search engines and AI answers. */
+  intro:
+    "Notchme is a free macOS app that shows every Claude Code session in the notch of your Mac. Approve permissions, answer questions and approve plans without leaving what you do.",
   githubUrl,
-  downloadUrl: `${githubUrl}/releases/latest`,
+  licenseUrl: `${githubUrl}/blob/main/LICENSE`,
+  installUrl: `${url}/#install`,
+  installCommand: `curl -fsSL ${url}/install.sh | sh`,
   releasesUrl: `${githubUrl}/releases`,
   author: { name: "piyushc.com", url: "https://piyushc.com" },
   platform,
@@ -18,19 +26,28 @@ export const siteConfig = {
   minimumOs: "macOS 14.0",
 } as const;
 
-/** Rendered on the page and in the FAQPage structured data. */
+/** Rendered on the page and in the FAQPage structured data. Each answer must make sense on its own. */
 export const faq = [
   {
-    question: "Does it work on a Mac without a notch?",
+    question: "What is Notchme?",
+    answer:
+      "Notchme is a native macOS app for Claude Code. It shows every running session in the notch. When Claude asks for a permission, asks a question or proposes a plan, the panel opens and you answer there.",
+  },
+  {
+    question: "Is Notchme free?",
+    answer: "Yes. Notchme is free and open source under the MIT license.",
+  },
+  {
+    question: "Does Notchme work on a Mac without a notch?",
     answer:
       "Yes. Notchme shows as a small pill at the top center of the screen and opens the same way.",
   },
   {
-    question: "Does it support other agents?",
-    answer: "Not yet. Version 1 supports Claude Code only. Other agents come later.",
+    question: "Does Notchme support other agents?",
+    answer: "Not yet. Notchme version 1 supports Claude Code only. Other agents come later.",
   },
   {
-    question: "Does it send data anywhere?",
+    question: "Does Notchme send data anywhere?",
     answer:
       "No. Claude Code and Notchme talk through a local socket on your Mac. Sessions live in memory and are gone when you quit the app.",
   },
@@ -39,7 +56,11 @@ export const faq = [
     answer: "Claude Code works as before and asks its questions in the terminal.",
   },
   {
-    question: "How do I uninstall it?",
+    question: "How do I update Notchme?",
+    answer: "Run the install command again. It replaces the app with the latest version and opens it.",
+  },
+  {
+    question: "How do I uninstall Notchme?",
     answer:
       "Choose Uninstall hooks in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries from your Claude Code settings.",
   },

@@ -26,6 +26,7 @@ export const metadata: Metadata = {
     description: siteConfig.description,
   },
   twitter: { card: "summary_large_image" },
+  robots: { "max-image-preview": "large", "max-snippet": -1 },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "light" };

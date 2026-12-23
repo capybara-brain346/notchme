@@ -2,7 +2,7 @@ import { siteConfig } from "@/config/site";
 import { LogoMark } from "./logo";
 
 const links = [
-  { label: "Download", href: siteConfig.downloadUrl },
+  { label: "Install", href: "#install" },
   { label: "GitHub", href: siteConfig.githubUrl },
   { label: "Releases", href: siteConfig.releasesUrl },
   { label: "FAQ", href: "#faq" },
@@ -21,7 +21,7 @@ export function Footer() {
 
       <span>
         Made by{" "}
-        <a href={siteConfig.author.url} className={`${link} inline-block font-medium text-foreground`}>
+        <a href={siteConfig.author.url} target="_blank" className={`${link} inline-block font-medium text-foreground`}>
           {siteConfig.author.name}
         </a>
       </span>

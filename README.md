@@ -19,16 +19,38 @@ Nothing is stored on disk: sessions live in memory only.
 
 Version 1 supports **Claude Code** only. You can allow, deny and always allow a tool call, answer questions, and approve a plan from the Panel.
 
+## Install
+
+```
+curl -fsSL https://notchme.xyz/install.sh | sh
+```
+
+This is the only install path. `web/public/install.sh` downloads the latest GitHub release, checks its SHA-256, puts `Notchme.app` in `/Applications` (in `~/Applications` if you cannot write there) and opens it. Run it again to update. For a beta, give the tag: `curl -fsSL https://notchme.xyz/install.sh | sh -s v0.1.0-beta.1`.
+
 ## Build, run, test
 
 ```
 swift build                 # debug build
 swift test                  # unit tests (swift-testing, no Xcode needed)
-scripts/build-app.sh        # release build, assemble dist/Notchme.app, ad-hoc codesign
+scripts/build-app.sh        # release build: dist/Notchme.app (ad-hoc signed), Notchme.zip and its checksum
 open dist/Notchme.app       # run; quit with the menu bar item or: pkill -x Notchme
 ```
 
 Needs the Swift toolchain (Command Line Tools). No Xcode. SwiftUI `@State` is a macro that needs Xcode, so the views use the `LocalState` alias (`Sources/Notchme/LocalState.swift`).
+
+## Release
+
+The installer needs a public repository and the asset names `Notchme.zip` and `Notchme.zip.sha256`.
+
+1. Increase `CFBundleVersion` in `Resources/Info.plist`, and `CFBundleShortVersionString` for a new version.
+2. Run `swift test` and `scripts/build-app.sh`.
+3. Publish the two files. Remove `--prerelease` for a stable release.
+
+```
+gh release create v0.1.0-beta.1 --prerelease --generate-notes dist/Notchme.zip dist/Notchme.zip.sha256
+```
+
+GitHub never uses a pre-release as the latest release, so the plain install command gives stable versions only. It fails until the first stable release exists.
 
 ## Hooks
 
@@ -47,7 +69,8 @@ Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prin
 - A request is answered only by a click on its own buttons.
 - The app never runs a string from an agent payload as a command. Jump passes fixed argument lists to `osascript`, `tmux`, `cmux`, `wezterm` and `kitten`, and escapes values for AppleScript.
 - Kill never signals a pid whose start time differs from the one recorded.
-- The build is ad-hoc signed: Gatekeeper may ask you to allow it on first launch.
+- The build is ad-hoc signed and not notarized by Apple. `curl` does not set the quarantine flag, so Gatekeeper does not block the first launch. A copy downloaded with a browser is blocked.
+- The checksum finds a damaged download. It comes from the same release, so it does not protect against a compromised GitHub account.
 
 ## Layout
 
@@ -59,14 +82,17 @@ Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prin
 | `Tests/NotchmeCoreTests/` | Unit tests |
 | `Resources/Info.plist` | App bundle plist (LSUIElement, Apple Events text) |
 | `Resources/Fonts/` | Geist and Geist Mono, with their license |
-| `scripts/build-app.sh` | Builds `dist/Notchme.app` |
+| `scripts/build-app.sh` | Builds `dist/Notchme.app` and the release files |
+| `web/public/install.sh` | The installer |
 | `web/` | Landing page (Next.js); run `pnpm install` and `pnpm dev` from there |
 
 ## Landing page
 
 `web/` is one static page. Its header holds a simulated notch, and the sections send their sample requests to it.
 
-- `src/config/site.ts`: links, requirements, SEO text and the FAQ. The domain, `downloadUrl` and `releasesUrl` must be live before the first deploy.
+- `src/config/site.ts`: links, requirements, SEO text and the FAQ. The domain and `releasesUrl` must be live before the first deploy. `public/install.sh` repeats the repository URL and the domain: change both files together.
+- `src/app/opengraph-image.png` (2400x1260): the link preview, a screenshot of the hero with only the headline and the logo. Take it again when either changes, and update `opengraph-image.alt.txt`.
+- `src/app/page.tsx` holds the structured data. Google and AI search read the page itself, so keep the facts in visible text. There is no `llms.txt`: Google ignores it.
 - `src/config/demo.ts`: sample sessions, requests and timing of the simulated notch.
 - `src/components/notch/`: the simulated notch. Keep it in step with the views in `Sources/Notchme/`.
 - `src/components/landing/`: one file per section.

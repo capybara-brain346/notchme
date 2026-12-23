@@ -109,7 +109,7 @@ export const boopConfig = {
   hold: { heart: 900, sparkles: 900, laugh: 900, dizzy: 1600 } satisfies Record<Reaction, number>,
 } as const;
 
-/** What the floating agents ask for in the download section. */
+/** What the floating agents ask for in the install section. */
 export const agentLines = {
   claude: ["Hi! Can I run pnpm test?", "My plan is ready. Approve it?", "I need permission to edit 4 files."],
   openai: ["Hey! Postgres or SQLite?", "Can I delete 3 old files?", "Are you still there?"],

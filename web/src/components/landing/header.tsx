@@ -1,4 +1,4 @@
-import { DownloadIcon } from "lucide-react";
+import { TerminalIcon } from "lucide-react";
 import { Notch } from "@/components/notch/notch";
 import { siteConfig } from "@/config/site";
 import { LogoMark } from "./logo";
@@ -31,13 +31,13 @@ export function Header() {
             </svg>
           </a>
           <a
-            href={siteConfig.downloadUrl}
-            aria-label="Download for Mac"
-            title="Download for Mac"
+            href="#install"
+            aria-label="Install"
+            title="Install"
             className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-foreground px-[11px] text-[15px] font-medium text-white hover:opacity-85 active:opacity-70"
           >
-            <DownloadIcon className="size-[22px]" aria-hidden />
-            <span className="pr-1 max-md:hidden">Download</span>
+            <TerminalIcon className="size-[22px]" aria-hidden />
+            <span className="pr-1 max-md:hidden">Install</span>
           </a>
         </nav>
       </div>
