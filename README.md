@@ -90,6 +90,7 @@ Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prin
 
 `web/` is one static page. Its header holds a simulated notch, and the sections send their sample requests to it.
 
+- Deploy: `pnpm build` writes a static export to `out/`, then `npx wrangler deploy --profile personal` uploads it to the Cloudflare Worker `notchme`. `wrangler.jsonc` holds the account. The domains are set in the Cloudflare dashboard.
 - `src/config/site.ts`: links, requirements, SEO text and the FAQ. The domain and `releasesUrl` must be live before the first deploy. `public/install.sh` repeats the repository URL and the domain: change both files together.
 - `src/app/opengraph-image.png` (2400x1260): the link preview, a screenshot of the hero with only the headline and the logo. Take it again when either changes, and update `opengraph-image.alt.txt`.
 - `src/app/page.tsx` holds the structured data. Google and AI search read the page itself, so keep the facts in visible text. There is no `llms.txt`: Google ignores it.
