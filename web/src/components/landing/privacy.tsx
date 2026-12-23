@@ -48,7 +48,7 @@ const facts: { title: string; text: string; tint: string; art: ReactNode }[] = [
   },
   {
     title: "Your settings stay yours",
-    text: "Notchme backs up your Claude settings first. Uninstall hooks removes only its own entries.",
+    text: "Notchme backs up your agent settings first. Uninstall hooks removes only its own entries.",
     tint: "bg-tint-red",
     art: (
       <>

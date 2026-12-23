@@ -9,12 +9,12 @@ export const siteConfig = {
   name: "Notchme",
   url,
   tagline,
-  title: "Notchme: the Mac notch app for Claude Code",
+  title: "Notchme - A simpler way to interact with your agents on Mac",
   description:
-    "See every Claude Code session in the notch of your Mac. Approve permissions, answer questions and approve plans without opening the terminal. Free, for macOS 14 or later.",
+    "See your agent sessions in the notch of your Mac. Approve permissions, answer questions and approve plans without opening the terminal. Free, for macOS 14 or later.",
   /** First paragraph of the page: it says what the app is, for search engines and AI answers. */
   intro:
-    "Notchme is a free macOS app that shows every Claude Code session in the notch of your Mac. Approve permissions, answer questions and approve plans without leaving what you do.",
+    "Notchme is a free macOS app that shows your agent sessions in the notch of your Mac. Approve permissions, answer questions and approve plans without leaving what you do.",
   githubUrl,
   licenseUrl: `${githubUrl}/blob/main/LICENSE`,
   installUrl: `${url}/#install`,
@@ -31,7 +31,7 @@ export const faq = [
   {
     question: "What is Notchme?",
     answer:
-      "Notchme is a native macOS app for Claude Code. It shows every running session in the notch. When Claude asks for a permission, asks a question or proposes a plan, the panel opens and you answer there.",
+      "Notchme is a native macOS app for your agents. It shows every running session in the notch. When an agent asks for a permission, asks a question or proposes a plan, the panel opens and you answer there.",
   },
   {
     question: "Is Notchme free?",
@@ -43,17 +43,13 @@ export const faq = [
       "Yes. Notchme shows as a small pill at the top center of the screen and opens the same way.",
   },
   {
-    question: "Does Notchme support other agents?",
-    answer: "Not yet. Notchme version 1 supports Claude Code only. Other agents come later.",
-  },
-  {
     question: "Does Notchme send data anywhere?",
     answer:
-      "No. Claude Code and Notchme talk through a local socket on your Mac. Sessions live in memory and are gone when you quit the app.",
+      "No. Your agents and Notchme talk through a local socket on your Mac. Sessions live in memory and are gone when you quit the app.",
   },
   {
     question: "What happens when Notchme is not running?",
-    answer: "Claude Code works as before and asks its questions in the terminal.",
+    answer: "Your agents work as before and ask their questions in the terminal.",
   },
   {
     question: "How do I update Notchme?",
@@ -62,6 +58,6 @@ export const faq = [
   {
     question: "How do I uninstall Notchme?",
     answer:
-      "Choose Uninstall hooks in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries from your Claude Code settings.",
+      "Choose Uninstall hooks in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries from your agent settings.",
   },
 ] as const;

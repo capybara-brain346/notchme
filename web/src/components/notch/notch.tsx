@@ -91,7 +91,7 @@ export function Notch() {
       >
         <button
           type="button"
-          aria-label={`Claude Code sessions: ${summary}`}
+          aria-label={`Agent sessions: ${summary}`}
           aria-expanded={open}
           onClick={demo.toggle}
           onMouseEnter={demo.peek}

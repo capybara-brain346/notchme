@@ -69,7 +69,7 @@ export function Answers() {
 
         <AnswerCard
           title="Questions"
-          text="Pick one answer or several, and submit. Claude continues with your choice."
+          text="Pick one answer or several, and submit. The agent continues with your choice."
           tint="bg-tint-yellow"
           onTry={() => demo.tryRequest("multiQuestion")}
         >

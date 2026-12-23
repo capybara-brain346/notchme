@@ -11,7 +11,7 @@ export function Install() {
 
       <div className="mt-9 px-6">
         <InstallCommand className="mx-auto" />
-        <p className="mt-3 text-sm text-muted-foreground">For Claude Code · {siteConfig.platform}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{siteConfig.platform}</p>
       </div>
 
       <FloatingAgents />
