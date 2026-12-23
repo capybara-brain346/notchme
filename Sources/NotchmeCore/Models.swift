@@ -33,6 +33,14 @@ public struct AgentProcess: Equatable, Sendable {
     public init(pid: Int32? = nil, pidStart: Int? = nil, tty: String? = nil, term: [String: String] = [:]) {
         self.pid = pid; self.pidStart = pidStart; self.tty = tty; self.term = term
     }
+
+    /// Link to this session in the Claude desktop app. nil for an id of another form: it must not change the link's route.
+    public var desktopSessionURL: URL? {
+        guard let id = term[Config.claudeDesktopSessionKey],
+              id.wholeMatch(of: #/local_[A-Za-z0-9-]+/#) != nil else { return nil }
+
+        return URL(string: Config.claudeDesktopSessionLink + id)
+    }
 }
 
 public enum EventKind: String, Sendable {

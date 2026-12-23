@@ -1,6 +1,6 @@
 # Notchme
 
-A macOS notch control panel for Claude Code. Notchme sits at the notch (at the top center on Macs without one) and shows every running Claude Code session. When Claude asks for a permission, asks a question or proposes a plan, the Panel expands and you answer from the notch. You can also Stop, Kill and Jump to the terminal of any session.
+A macOS notch control panel for Claude Code. Notchme sits at the notch (at the top center on Macs without one) and shows every running Claude Code session. When Claude asks for a permission, asks a question or proposes a plan, the Panel expands and you answer from the notch. You can also Stop, Kill and Jump to the terminal or Claude desktop session of any session.
 
 Nothing is stored on disk: sessions live in memory only.
 
@@ -38,7 +38,7 @@ Claude Code calls `notch-hook`, which sends one JSON line to the Socket and prin
 
 ## Jump and Kill
 
-- **Jump** brings the terminal of the session to the front: cmux, tmux, iTerm2, Terminal.app, WezTerm, kitty (needs `KITTY_LISTEN_ON` in the app's environment), Ghostty (app only), else the app named by `__CFBundleIdentifier` or `TERM_PROGRAM`. A pending request of the session is released first, so Claude Code shows its own prompt. macOS asks for Automation permission for iTerm2 and Terminal.
+- **Jump** brings the terminal of the session to the front: cmux, tmux, iTerm2, Terminal.app, WezTerm, kitty (needs `KITTY_LISTEN_ON` in the app's environment), Ghostty (app only), else the app named by `__CFBundleIdentifier` or `TERM_PROGRAM`. For a session of the Claude desktop app it opens that session with a `claude://` link. A pending request of the session is released first, so Claude Code shows its own prompt. macOS asks for Automation permission for iTerm2 and Terminal.
 - **Stop** makes the next event of the session answer `continue:false`. **Kill** shows only if Stop had no effect after 10 s. It asks for confirmation, checks that the pid still has the recorded start time, sends SIGTERM, then SIGKILL after 3 s.
 
 ## Security

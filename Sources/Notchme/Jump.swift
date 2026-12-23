@@ -1,7 +1,7 @@
 import AppKit
 import NotchmeCore
 
-/// Jump (technical-spec section 12): bring the terminal that hosts a session to the front.
+/// Jump (technical-spec section 12): bring the terminal or the Claude desktop session that hosts a session to the front.
 /// Never runs a payload string as a command: every external program gets its own argument list.
 @MainActor
 enum Jump {
@@ -37,6 +37,9 @@ enum Jump {
                   let to = ProcessInfo.processInfo.environment["KITTY_LISTEN_ON"] {
             activate(Config.kittyBundleId)
             _ = await exec("kitten", ["@", "--to", to, "focus-window", "--match", "id:\(id)"])
+        } else if bundle == Config.claudeDesktopBundleId, let url = p.desktopSessionURL {
+            activate(Config.claudeDesktopBundleId)
+            NSWorkspace.shared.open(url)
         } else if let b = bundle {
             // Ghostty: activate() would pop its quick terminal when it has no window, so only open it.
             activate(b, raise: b != Config.ghosttyBundleId)

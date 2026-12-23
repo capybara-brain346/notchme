@@ -32,10 +32,14 @@ public enum Config {
     /// Timeout written into agent configs for non-blocking events (seconds).
     public static let nonBlockingHookTimeout = 5
 
+    /// The Claude desktop app sets this to its own session id ("local_<uuid>").
+    public static let claudeDesktopSessionKey = "CLAUDE_CODE_HOST_SESSION_ID"
+
     /// Env keys notch-hook forwards for Jump.
     public static let termEnvKeys = [
         "TERM_PROGRAM", "__CFBundleIdentifier", "ITERM_SESSION_ID", "TMUX", "TMUX_PANE",
         "CMUX_SURFACE_ID", "CMUX_WORKSPACE_ID", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ZELLIJ_SESSION_NAME",
+        claudeDesktopSessionKey,
     ]
 
     // MARK: Stop and kill
@@ -63,6 +67,9 @@ public enum Config {
         "ghostty": "com.mitchellh.ghostty", "WezTerm": "com.github.wez.wezterm",
         "kitty": "net.kovidgoyal.kitty", "vscode": "com.microsoft.VSCode", "cmux": "com.cmuxterm.app",
     ]
+    public static let claudeDesktopBundleId = "com.anthropic.claudefordesktop"
+    /// Opens one session in the Claude desktop app; the session id follows.
+    public static let claudeDesktopSessionLink = "claude://claude.ai/epitaxy/"
     public static let cmuxBundleId = "com.cmuxterm.app"
     public static let iTermBundleId = "com.googlecode.iterm2"
     public static let terminalAppBundleId = "com.apple.Terminal"

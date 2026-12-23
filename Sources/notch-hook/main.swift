@@ -8,6 +8,7 @@ import Darwin
 let termEnvKeys = [
     "TERM_PROGRAM", "__CFBundleIdentifier", "ITERM_SESSION_ID", "TMUX", "TMUX_PANE",
     "CMUX_SURFACE_ID", "CMUX_WORKSPACE_ID", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ZELLIJ_SESSION_NAME",
+    "CLAUDE_CODE_HOST_SESSION_ID",
 ]
 let socketPath = NSHomeDirectory() + "/Library/Application Support/Notchme/notch.sock"
 let nonBlockingTimeout = 2
