@@ -1,5 +1,6 @@
 import Foundation
 import NotchmeCore
+import PostHog
 
 /// Socket -> Adapter -> Store glue. Maps the message, wires the reply channel.
 @MainActor
@@ -15,8 +16,26 @@ final class HookIntake {
             return
         }
 
-        if let id = store.receive(event, respond: { channel.send($0) }) {
-            channel.onClose = { [store] in store.connectionClosed(id) }
+        let wasTracked = store.sessions[event.session] != nil
+        let requestID = store.receive(event, respond: { channel.send($0) })
+
+        if !wasTracked, store.sessions[event.session] != nil {
+            PostHogSDK.shared.capture("agent_session_tracked", properties: ["agent_source": event.source])
+        }
+
+        if let id = requestID {
+            let properties: [String: Any] = ["agent_source": event.source, "request_kind": event.kind.rawValue]
+            PostHogSDK.shared.capture("agent_request_received", properties: properties)
+            PostHogSDK.shared.logger?.info("agent request received", attributes: properties)
+
+            channel.onClose = { [store] in
+                // Still pending: nobody answered it in Notchme.
+                if store.requests.contains(where: { $0.id == id }) {
+                    PostHogSDK.shared.capture("agent_request_abandoned", properties: properties)
+                    PostHogSDK.shared.logger?.warn("agent request closed unanswered in notchme", attributes: properties)
+                }
+                store.connectionClosed(id)
+            }
         }
 
         reads[event.session]?.cancel()

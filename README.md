@@ -1,7 +1,7 @@
 <div align="center">
 <img src="web/src/app/icon.svg" alt="Notchme logo" width="64" height="64">
 <h1>Notchme</h1>
-<p><strong>Answer Claude Code from the notch of your Mac. Notchme sends your data nowhere.</strong></p>
+<p><strong>Answer Claude Code from the notch of your Mac.</strong></p>
 <p>
 <a href="https://github.com/capybara-brain346/notchme/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/capybara-brain346/notchme?include_prereleases"></a>
 <a href="#install"><img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-0a66ff"></a>
@@ -16,7 +16,7 @@
 
 ## What is Notchme?
 
-Notchme is a free, open source (MIT) macOS app that shows your Claude Code sessions in the notch. When Claude asks for a permission, asks a question or proposes a plan, the panel opens and you answer there. On a Mac without a notch, it sits at the top center of the screen. Sessions live in memory only, and nothing is stored on disk.
+Notchme is a free, open source (MIT) macOS app that shows your Claude Code sessions in the notch. When Claude asks for a permission, asks a question or proposes a plan, the panel opens and you answer there. On a Mac without a notch, it sits at the top center of the screen.
 
 | You want to | Use |
 | --- | --- |
@@ -137,10 +137,6 @@ Version 1 supports Claude Code only.
 ### Does it work on a Mac without a notch?
 
 Yes. Notchme shows at the top center of the screen and opens the same way.
-
-### Does it send data anywhere?
-
-No. Claude Code and Notchme talk through a local socket on your Mac. Sessions are gone when you quit the app.
 
 ### How do I uninstall it?
 

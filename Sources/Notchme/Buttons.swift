@@ -1,5 +1,6 @@
 import SwiftUI
 import NotchmeCore
+import PostHog
 
 /// Button of the Panel.
 struct PanelButtonStyle: ButtonStyle {
@@ -72,10 +73,14 @@ struct RowActions: View {
                 .frame(width: Config.rowActionSize, height: Config.rowActionSize)
 
             button("Jump to \(name)", "arrow.up.right.square") {
+                track("session_jumped")
                 Jump.run(process: session.process, cwd: session.cwd, session: session.id, store: store)
             }
 
-            button("Clear \(name)", "xmark") { store.remove(session.id) }
+            button("Clear \(name)", "xmark") {
+                track("session_cleared")
+                store.remove(session.id)
+            }
         }
     }
 
@@ -84,9 +89,22 @@ struct RowActions: View {
         if session.process.pid != nil, store.offersKill(session.id) {
             button("Kill \(name)", "xmark.octagon", tint: Theme.red) { Killer.confirmAndKill(session, store: store) }
         } else if session.isRunning {
-            button("Stop \(name)", "stop.circle") { store.stop(session.id) }
-                .disabled(session.stopRequestedAt != nil)
+            button("Stop \(name)", "stop.circle") {
+                track("session_stop_requested")
+                store.stop(session.id)
+            }
+            .disabled(session.stopRequestedAt != nil)
         }
+    }
+
+    /// Call before the action: each one removes the pending request.
+    @MainActor
+    private func track(_ event: String) {
+        PostHogSDK.shared.capture(event, properties: [
+            "agent_source": session.source,
+            "session_state": session.state.rawValue,
+            "had_pending_request": store.requests.contains { $0.event.session == session.id },
+        ])
     }
 
     private func button(_ label: String, _ symbol: String, tint: Color = Theme.text, action: @escaping () -> Void) -> some View {
