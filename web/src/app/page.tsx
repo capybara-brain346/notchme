@@ -7,6 +7,7 @@ import { Header } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
 import { Install } from "@/components/landing/install";
 import { Privacy } from "@/components/landing/privacy";
+import { Notch } from "@/components/notch/notch";
 import { faq, siteConfig } from "@/config/site";
 
 const jsonLd = {
@@ -50,7 +51,9 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
-      <Header />
+      <Header>
+        <Notch />
+      </Header>
 
       <div className="relative mx-auto max-w-6xl border-x">
         <main>

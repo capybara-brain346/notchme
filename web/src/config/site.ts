@@ -20,6 +20,7 @@ export const siteConfig = {
   installUrl: `${url}/#install`,
   installCommand: `curl -fsSL ${url}/install.sh | sh`,
   releasesUrl: `${githubUrl}/releases`,
+  issuesUrl: `${githubUrl}/issues`,
   locale: "en_US",
   /** X (Twitter) handle of the site and its author, for twitter:site and twitter:creator. */
   twitterHandle: "@piyush_yip",
@@ -28,6 +29,18 @@ export const siteConfig = {
   platform,
   requirements: `${platform} · Native Swift`,
   minimumOs: "macOS 14.0",
+} as const;
+
+/** Values of the privacy policy page. Change the date when the text of the policy changes. */
+export const privacyPolicy = {
+  path: "/privacy",
+  description:
+    "How Notchme handles your information: the app keeps your data on your Mac, and the website uses analytics without cookies.",
+  effectiveDate: "December 23, 2026",
+  controller: "Piyush Choudhari",
+  contactEmail: "choudhari.piyush@gmail.com",
+  /** The events retention of the PostHog project. Change both together. */
+  analyticsRetention: "12 months",
 } as const;
 
 /** PostHog web analytics. The token is a public write-only key. */

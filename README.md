@@ -11,7 +11,7 @@
 </p>
 <p>A notch control panel for Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode and Pi. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
 <p><a href="https://notchme.xyz">notchme.xyz</a> has a live demo of the notch that you can try in your browser.</p>
-<p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="LICENSE">MIT license</a></p>
+<p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="https://notchme.xyz/privacy">Privacy policy</a> · <a href="LICENSE">MIT license</a></p>
 </div>
 
 ## What is Notchme?

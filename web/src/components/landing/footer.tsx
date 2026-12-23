@@ -1,12 +1,12 @@
-import { siteConfig } from "@/config/site";
+import { privacyPolicy, siteConfig } from "@/config/site";
 import { LogoMark } from "./logo";
 
 const links = [
-  { label: "Install", href: "#install" },
+  { label: "Install", href: "/#install" },
   { label: "GitHub", href: siteConfig.githubUrl },
   { label: "Releases", href: siteConfig.releasesUrl },
-  { label: "FAQ", href: "#faq" },
-  { label: "Privacy", href: "#privacy" },
+  { label: "FAQ", href: "/#faq" },
+  { label: "Privacy", href: privacyPolicy.path },
 ];
 
 const link = "py-3 underline-offset-4 hover:text-foreground hover:underline";
