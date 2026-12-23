@@ -14,6 +14,20 @@ public enum Config {
     /// Our installer entries are the ones whose command contains this marker. Keep fixed: a changed value orphans the entries of an existing install.
     public static let hookMarker = "notch-hook --source"
 
+    // MARK: PostHog
+
+    /// Nil when not configured. The values ship in Resources/Info.plist.
+    public static let postHogProjectToken = setting("POSTHOG_PROJECT_TOKEN")
+    public static let postHogHost = setting("POSTHOG_HOST")
+    /// `service.name` of the app's records in PostHog Logs.
+    public static let postHogLogsServiceName = "notchme"
+
+    /// An environment variable wins over Info.plist (`swift run` has no app bundle).
+    private static func setting(_ key: String) -> String? {
+        let value = ProcessInfo.processInfo.environment[key] ?? Bundle.main.object(forInfoDictionaryKey: key) as? String
+        return value?.isEmpty == false ? value : nil
+    }
+
     // MARK: Socket
 
     public static let socketMaxMessageBytes = 10 * 1024 * 1024

@@ -2,7 +2,7 @@
 
 A macOS notch control panel for Claude Code. Notchme sits at the notch (at the top center on Macs without one) and shows every running Claude Code session. When Claude asks for a permission, asks a question or proposes a plan, the Panel expands and you answer from the notch. You can also Stop, Kill and Jump to the terminal or Claude desktop session of any session.
 
-Nothing is stored on disk: sessions live in memory only.
+Sessions are not stored on disk: they live in memory only.
 
 ## Panel
 
@@ -37,6 +37,12 @@ open dist/Notchme.app       # run; quit with the menu bar item or: pkill -x Notc
 ```
 
 Needs the Swift toolchain (Command Line Tools). No Xcode. SwiftUI `@State` is a macro that needs Xcode, so the views use the `LocalState` alias (`Sources/Notchme/LocalState.swift`).
+
+## PostHog
+
+The app sends analytics to PostHog. The SDK keeps its ID and unsent events on disk.
+
+`POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST` are set in `Resources/Info.plist`; an environment variable of the same name wins. `swift run` has no app bundle, so export both first (see `.env.example`). Without them a debug build stops with an error, and a release build sends nothing.
 
 ## Release
 
