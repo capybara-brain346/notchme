@@ -52,13 +52,13 @@ public enum Config {
 
     // MARK: Jump
 
-    /// Each external command (osascript, tmux, cmux, ...) is killed after this long.
+    /// Each external command (osascript, tmux, wezterm, ...) is killed after this long.
     public static let jumpCommandTimeout: TimeInterval = 10
     public static let osascriptPath = "/usr/bin/osascript"
     /// Where Jump looks for terminal CLIs, in order.
     public static let cliSearchDirs = [
         "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin",
-        "/Applications/cmux.app/Contents/Resources/bin", "/Applications/WezTerm.app/Contents/MacOS",
+        "/Applications/WezTerm.app/Contents/MacOS",
         "/Applications/kitty.app/Contents/MacOS",
     ]
     /// TERM_PROGRAM value -> bundle id, for terminals that do not set __CFBundleIdentifier.

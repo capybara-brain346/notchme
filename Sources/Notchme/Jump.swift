@@ -16,9 +16,9 @@ enum Jump {
 
         if let surface = t["CMUX_SURFACE_ID"] {
             activate(Config.cmuxBundleId)
-            var args = ["focus-panel", "--panel", surface]
-            if let w = t["CMUX_WORKSPACE_ID"] { args += ["--workspace", w] }
-            _ = await exec("cmux", args)
+            // Not the cmux CLI: by default its socket refuses processes started outside cmux.
+            let script = "tell application id \(literal(Config.cmuxBundleId)) to focus (first terminal whose id is \(literal(surface)))"
+            _ = await exec(Config.osascriptPath, ["-e", script])
         } else if let pane = t["TMUX_PANE"] {
             let env = t["TMUX"].map { ["TMUX": $0] } ?? [:]
             _ = await exec("tmux", ["select-window", "-t", pane], env: env)
