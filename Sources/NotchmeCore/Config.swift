@@ -122,13 +122,14 @@ public enum Config {
     public static let stripBadgeSize: CGFloat = 9
     public static let stripCountSpacing: CGFloat = 2         // between a status and its count
     public static let stripMaxAgents = 3
+    public static let stripFadeScale: CGFloat = 0.8          // the strip shrinks to this as it fades
     /// A second status shows only if both counts are this or less: a wider count would make the strip too wide.
     public static let stripPairMaxCount = 9
     /// Urgency: order of the statuses in the strip and of the session rows.
-    public static let stateOrder: [SessionState] = [.needsYou, .working, .done, .failed, .stopped]
+    public static let stateOrder: [SessionState] = [.needsYou, .failed, .working, .done, .stopped]
 
     /// Expanded Panel. `expandedMaxHeight` includes the menu bar.
-    public static let expandedWidth: CGFloat = 420
+    public static let expandedWidth: CGFloat = 640
     public static let expandedMaxHeight: CGFloat = 640
     public static let expandedCornerRadius: CGFloat = 16
     public static let expandedPadding: CGFloat = 6
@@ -140,7 +141,8 @@ public enum Config {
     public static let rowBadgeSize: CGFloat = 14
     public static let rowCornerRadius: CGFloat = 9
     public static let rowAgeMinWidth: CGFloat = 24
-    public static let rowActivityMaxWidth: CGFloat = 130
+    public static let rowActivityMaxWidth: CGFloat = 220
+    public static let rowErrorMaxWidth: CGFloat = 330         // the end of a usage limit message is the reset time
     public static let rowRepoMinWidth: CGFloat = 28
     public static let cardCornerRadius: CGFloat = 10
     public static let controlCornerRadius: CGFloat = 8        // button, code box, option
@@ -149,8 +151,8 @@ public enum Config {
     public static let buttonSpacing: CGFloat = 8
     public static let stackSpacing: CGFloat = 10              // between the blocks of a card
     public static let contentInset: CGFloat = 13              // text inside a bordered control, its 1 pt border included
-    public static let soloButtonWidth: CGFloat = 112          // buttons of a session with no request
-    public static let buttonIconSize: CGFloat = 12
+    public static let rowActionSize: CGFloat = 26             // icon button of a row: Stop or Kill, Jump, Clear
+    public static let rowActionIconSize: CGFloat = 13
     public static let radioSize: CGFloat = 14
     public static let textFieldHeight: CGFloat = 34
     public static let resultLineLimit = 6
@@ -172,8 +174,10 @@ public enum Config {
 
     /// NSScreen.screens lags behind a screen change by less than this.
     public static let screenChangeDelay: TimeInterval = 0.5
-    /// Delay before the expanded panel collapses after the pointer leaves (stops flicker).
-    public static let hoverCollapseDelay: TimeInterval = 0.3
+    /// Delay before the expanded panel collapses after the pointer leaves.
+    public static let hoverCollapseDelay: TimeInterval = 0.8
+    /// The same delay when the content shrank away from the pointer (Clear, "Show less"): the user did not leave.
+    public static let shrinkCollapseDelay: TimeInterval = 3
     public static let pruneInterval: TimeInterval = 60
     /// Drop a DONE / STOPPED / FAILED session from the fleet view after this long with no event.
     public static let finishedSessionTTL: TimeInterval = 30 * 60
@@ -227,8 +231,9 @@ extension Config {
         }
     }
 
-    private static let claudeEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest",
-                                       "Notification", "Stop", "SubagentStart", "SubagentStop", "SessionEnd"]
+    /// "Interrupt" needs Claude Code 2.1.335: an older version warns about the unknown hook name.
+    private static let claudeEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
+                                       "PermissionRequest", "Notification", "Stop", "StopFailure", "Interrupt", "SessionEnd"]
 
     public static let installSpecs: [InstallSpec] = [
         InstallSpec(source: "claude", detect: ".claude", path: ".claude/settings.json",

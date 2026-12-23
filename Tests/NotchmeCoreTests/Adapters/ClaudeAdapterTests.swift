@@ -100,9 +100,13 @@ struct ClaudeAdapterTests {
         let perm = try #require(claude.event(from: message("claude", bashPermission)))
         let tool = try #require(claude.event(from: message("claude", #"{"session_id":"s1","hook_event_name":"PreToolUse","tool_name":"Read"}"#)))
 
-        #expect(claude.reply(.stop, to: tool) == json(#"{"continue":false,"stopReason":"Stopped from notch"}"#))
+        #expect(claude.reply(.stop, to: tool) == json("""
+        {"continue":false,"stopReason":"Stopped from notch","hookSpecificOutput":
+         {"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Stopped from notch"}}
+        """))
         #expect(claude.reply(.stop, to: perm) == json("""
-        {"continue":false,"stopReason":"Stopped from notch","hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny"}}}
+        {"continue":false,"stopReason":"Stopped from notch","hookSpecificOutput":
+         {"hookEventName":"PermissionRequest","decision":{"behavior":"deny","interrupt":true}}}
         """))
     }
 
@@ -119,11 +123,26 @@ struct ClaudeAdapterTests {
         #expect(stop.result == "All done.")
     }
 
-    @Test func permissionPromptNotificationIsIgnoredButIdleIsKept() {
-        let prompt = message("claude", #"{"session_id":"s1","hook_event_name":"Notification","notification_type":"permission_prompt","message":"needs permission"}"#)
-        let idle = message("claude", #"{"session_id":"s1","hook_event_name":"Notification","notification_type":"idle_prompt","message":"Claude is waiting for your input"}"#)
+    @Test func onlyListedNotificationTypesSayAnythingAboutTheTurn() {
+        let kind = { (type: String) in
+            claude.event(from: message("claude", #"{"session_id":"s1","hook_event_name":"Notification","notification_type":"\#(type)"}"#))?.kind
+        }
 
-        #expect(claude.event(from: prompt) == nil)
-        #expect(claude.event(from: idle)?.kind == .idle)
+        #expect(kind("permission_prompt") == nil)
+        #expect(kind("auth_success") == nil)
+        #expect(kind("some_new_type") == nil)
+        #expect(kind("idle_prompt") == .idle)
+        #expect(kind("elicitation_dialog") == .needsInput)
+        #expect(kind("elicitation_complete") == .toolEnd)
+        #expect(kind("quota_auto_resume_fired") == .prompt)
+    }
+
+    @Test func compactIsIgnoredAndInterruptAndSubagentAreRead() {
+        let compact = message("claude", #"{"session_id":"s1","hook_event_name":"SessionStart","source":"compact"}"#)
+        let interrupt = message("claude", #"{"session_id":"s1","hook_event_name":"Interrupt","agent_id":"a1"}"#)
+
+        #expect(claude.event(from: compact) == nil)
+        #expect(claude.event(from: interrupt)?.kind == .interrupted)
+        #expect(claude.event(from: interrupt)?.agent == "a1")
     }
 }

@@ -18,16 +18,34 @@ struct SessionRow: View {
         let card = RoundedRectangle(cornerRadius: Config.cardCornerRadius)
 
         VStack(spacing: 0) {
-            row
+            line
 
             if selected {
-                SessionDetail(session: session, store: store).fadeIn()
+                SessionDetail(session: session, store: store).transition(Fade())
             }
         }
         // The border keeps its room when closed, so that nothing moves by a point.
         .padding(1)
         .background(card.fill(selected ? Theme.card : .clear))
+        // The details must stay inside while the card changes height.
+        .clipShape(card)
         .overlay(card.strokeBorder(selected ? Theme.border : .clear))
+        // The row moves as one: an age that changes during the move would appear at its end position.
+        .geometryGroup()
+    }
+
+    /// The row, which opens the card, and beside it the actions.
+    private var line: some View {
+        HStack(spacing: Config.rowSpacing) {
+            row
+
+            RowActions(session: session, name: name, store: store)
+        }
+        .padding(.trailing, Config.rowPadding)
+        .background(RoundedRectangle(cornerRadius: Config.rowCornerRadius).fill(hovered ? Theme.hover : .clear))
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+        .motion(hovered)
     }
 
     private var row: some View {
@@ -52,31 +70,37 @@ struct SessionRow: View {
                 age
                 StatusBadge(state: session.state, size: Config.rowBadgeSize)
             }
-            .padding(.horizontal, Config.rowPadding)
+            .padding(.leading, Config.rowPadding)
             .frame(height: Config.rowHeight)
-            .background(RoundedRectangle(cornerRadius: Config.rowCornerRadius).fill(hovered ? Theme.hover : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .motion(hovered)
         .help(name)
         .accessibilityLabel("\(name), \(session.state.label)")
     }
 
-    /// The kind of the pending request, else what a working session does now.
+    /// The kind of the pending request, else a stop in progress, the error, or what a working session does now.
     @ViewBuilder private var tail: some View {
         if let request = store.requests.first(where: { $0.event.session == session.id }) {
             badge(request.event.kind)
+        } else if session.isRunning, session.stopRequestedAt != nil {
+            activity("Stopping…")
+        } else if session.state == .failed, let result = session.result, !result.isEmpty {
+            activity(result, font: Theme.font(Config.smallFontSize), color: Theme.red, maxWidth: Config.rowErrorMaxWidth)
         } else if session.state == .working, let doing = session.nowDoing, !doing.isEmpty {
-            CapWidth(maxWidth: Config.rowActivityMaxWidth) {
-                Text(doing)
-                    .font(Theme.mono(Config.smallFontSize))
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
-            }
-            .layoutPriority(1)
+            activity(doing)
         }
+    }
+
+    private func activity(_ text: String, font: Font = Theme.mono(Config.smallFontSize), color: Color = Theme.secondary,
+                          maxWidth: CGFloat = Config.rowActivityMaxWidth) -> some View {
+        CapWidth(maxWidth: maxWidth) {
+            Text(text)
+                .font(font)
+                .foregroundStyle(color)
+                .lineLimit(1)
+        }
+        .layoutPriority(1)
     }
 
     private func badge(_ kind: EventKind) -> some View {
@@ -101,6 +125,7 @@ struct SessionRow: View {
         }
         .font(Theme.font(Config.smallFontSize).monospacedDigit())
         .foregroundStyle(Theme.secondary)
+        .contentTransition(.identity)
         .frame(minWidth: Config.rowAgeMinWidth, alignment: .trailing)
         .fixedSize()
     }

@@ -48,6 +48,11 @@ enum Theme {
     static let yellow = Color(hex: Config.yellowColor)
     static let red = Color(hex: Config.redColor)
 
+    /// The one spring of the Panel; none with Reduce Motion.
+    static func spring(_ reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .snappy(duration: Config.springDuration)
+    }
+
     // MARK: Fonts
 
     /// Registers the bundled fonts for this process.
@@ -79,32 +84,27 @@ enum Theme {
     }
 }
 
-/// Short spring on `value` changes; none with Reduce Motion.
+/// The spring on `value` changes.
 private struct Motion<V: Equatable>: ViewModifier {
     let value: V
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content.animation(reduceMotion ? nil : .spring(duration: Config.springDuration), value: value)
+        content.animation(Theme.spring(reduceMotion), value: value)
     }
 }
 
-/// Fades new content in. Only opacity moves: the window follows the content size, so an animated size would jitter.
-private struct FadeIn: ViewModifier {
-    @LocalState private var shown = false
-
-    func body(content: Content) -> some View {
+/// Fades in and out; a part that leaves takes no click.
+struct Fade: Transition {
+    func body(content: Content, phase: TransitionPhase) -> some View {
         content
-            .opacity(shown ? 1 : 0)
-            .motion(shown)
-            .onAppear { shown = true }
+            .opacity(phase.isIdentity ? 1 : 0)
+            .allowsHitTesting(phase != .didDisappear)
     }
 }
 
 extension View {
     func motion<V: Equatable>(_ value: V) -> some View { modifier(Motion(value: value)) }
-
-    func fadeIn() -> some View { modifier(FadeIn()) }
 }
 
 /// Content at its own height up to `maxHeight`, then it scrolls. One copy of the content, so its state survives.

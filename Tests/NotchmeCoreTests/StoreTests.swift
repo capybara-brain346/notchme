@@ -42,20 +42,68 @@ struct StoreTests {
 
         #expect(sent == [nil, .string("stop"), .string("stop"), nil])
         #expect(store.sessions["echo:1"]?.state == .stopped)
-        #expect(store.sessions["echo:1"]?.stopFlag == false)
     }
 
-    @Test func stopIsSentOnceThenNextPromptRunsFree() {
+    @Test func stopHoldsForParallelToolsUntilTheNextPrompt() {
         var sent: [JSON?] = []
         store.receive(ev(.toolStart)) { sent.append($0) }
 
         store.stop("echo:1")
         store.receive(ev(.toolStart)) { sent.append($0) }
+        #expect(store.sessions["echo:1"]?.state == .stopped)       // no turnEnd follows
+
+        store.receive(ev(.toolStart)) { sent.append($0) }
         store.receive(ev(.prompt)) { sent.append($0) }
         store.receive(ev(.toolStart)) { sent.append($0) }
 
-        #expect(sent == [nil, .string("stop"), nil, nil])
+        #expect(sent == [nil, .string("stop"), .string("stop"), nil, nil])
         #expect(store.sessions["echo:1"]?.state == .working)
+    }
+
+    @Test func stopOfASubagentKeepsTheMainThreadStoppable() {
+        var sent: [JSON?] = []
+        var sub = ev(.toolStart)
+        sub.agent = "a1"
+        store.receive(sub) { sent.append($0) }
+
+        store.stop("echo:1")
+        store.receive(sub) { sent.append($0) }
+
+        var subEnd = ev(.turnEnd)
+        subEnd.agent = "a1"
+        store.receive(subEnd) { sent.append($0) }
+        #expect(store.sessions["echo:1"]?.state == .working)
+
+        store.receive(ev(.toolStart)) { sent.append($0) }
+        #expect(sent == [nil, .string("stop"), nil, .string("stop")])
+        #expect(store.sessions["echo:1"]?.state == .stopped)
+    }
+
+    @Test func usageLimitFailsTheSessionWithItsMessage() throws {
+        let claude = Store()
+        let failure = try #require(ClaudeAdapter().event(from: message("claude", """
+        {"session_id":"s1","hook_event_name":"StopFailure","error":"rate_limit","last_assistant_message":"You've hit your 5-hour limit"}
+        """)))
+
+        claude.receive(Event(session: "claude:s1", source: "claude", kind: .prompt)) { _ in }
+        claude.receive(failure) { _ in }
+
+        #expect(claude.sessions["claude:s1"]?.state == .failed)
+        #expect(claude.sessions["claude:s1"]?.result == "You've hit your 5-hour limit")
+    }
+
+    @Test func interruptStopsAndALateToolDoesNotRevive() {
+        store.receive(ev(.toolStart)) { _ in }
+        store.receive(ev(.interrupted)) { _ in }
+        store.receive(ev(.toolEnd)) { _ in }
+
+        #expect(store.sessions["echo:1"]?.state == .stopped)
+    }
+
+    @Test func aStartedSessionDoesNotShowAsWorking() {
+        store.receive(ev(.sessionStart)) { _ in }
+
+        #expect(store.sessions["echo:1"]?.state == .done)
     }
 
     @Test func turnEndMarksDoneAndSessionEndRemoves() {
@@ -106,5 +154,35 @@ struct StoreTests {
         #expect(sent == [nil])
         #expect(store.requests.isEmpty)
         #expect(store.sessions.isEmpty)
+    }
+
+    @Test func clearKeepsAPendingStop() {
+        var sent: [JSON?] = []
+        store.receive(ev(.prompt)) { _ in }
+        store.stop("echo:1")
+        store.remove("echo:1")
+        store.receive(ev(.toolStart)) { sent.append($0) }
+
+        #expect(sent == [.string("stop")])
+        #expect(store.sessions["echo:1"]?.state == .stopped)
+    }
+
+    @Test func backgroundSubagentNeitherEscapesAStopNorHidesAFailure() {
+        var sent: [JSON?] = []
+        var sub = ev(.toolStart)
+        sub.agent = "sub"
+
+        store.receive(ev(.prompt)) { _ in }
+        store.stop("echo:1")
+        store.receive(ev(.turnEnd)) { _ in }
+        store.receive(sub) { sent.append($0) }
+        #expect(sent == [.string("stop")])
+        #expect(store.sessions["echo:1"]?.state == .stopped)
+
+        store.receive(ev(.prompt)) { _ in }
+        store.receive(ev(.error)) { _ in }
+        store.receive(sub) { sent.append($0) }
+        #expect(sent == [.string("stop"), nil])
+        #expect(store.sessions["echo:1"]?.state == .failed)
     }
 }

@@ -4,16 +4,15 @@ import NotchmeCore
 /// Body of one pending request, by kind, with its footer of buttons.
 struct RequestBody: View {
     let request: PendingRequest
-    let session: Session
     @ObservedObject var store: Store
     @LocalState private var armed = false
 
     var body: some View {
         Group {
             switch request.event.kind {
-            case .question: QuestionBody(request: request, session: session, store: store)
-            case .plan: PlanBody(request: request, session: session, store: store)
-            default: PermissionBody(request: request, session: session, store: store)
+            case .question: QuestionBody(request: request, store: store)
+            case .plan: PlanBody(request: request, store: store)
+            default: PermissionBody(request: request, store: store)
             }
         }
         // A double click on the previous request must not answer this one.
@@ -77,7 +76,6 @@ private struct TextBox: View {
 
 private struct PermissionBody: View {
     let request: PendingRequest
-    let session: Session
     let store: Store
 
     private var question: String {
@@ -96,7 +94,7 @@ private struct PermissionBody: View {
                 TextBox(text: d, font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
             }
 
-            RequestFooter(session: session, store: store) {
+            RequestFooter {
                 Button("Deny") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
                 Button("Always allow") { store.decide(request.id, .alwaysAllow) }.buttonStyle(PanelButtonStyle(variant: .outline))
                 Button("Allow") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
@@ -107,7 +105,6 @@ private struct PermissionBody: View {
 
 private struct PlanBody: View {
     let request: PendingRequest
-    let session: Session
     let store: Store
 
     var body: some View {
@@ -118,7 +115,7 @@ private struct PlanBody: View {
                 TextBox(text: d, font: Theme.font(Config.bodyFontSize), maxHeight: Config.planMaxHeight)
             }
 
-            RequestFooter(session: session, store: store) {
+            RequestFooter {
                 Button("Keep planning") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
                 Button("Approve") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
@@ -128,7 +125,6 @@ private struct PlanBody: View {
 
 private struct QuestionBody: View {
     let request: PendingRequest
-    let session: Session
     let store: Store
     @LocalState private var picked: [String: [String]] = [:]
     @LocalState private var otherOn: Set<String> = []
@@ -174,7 +170,7 @@ private struct QuestionBody: View {
                 options(q)
             }
 
-            RequestFooter(session: session, store: store) {
+            RequestFooter {
                 Button("Submit") {
                     store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
                 }

@@ -93,7 +93,7 @@ final class SocketServer {
             throw POSIXError(code)
         }
 
-        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+        _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
 
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .global())
         source.setEventHandler { [weak self] in self?.acceptAll(fd) }
@@ -113,7 +113,7 @@ final class SocketServer {
             let fd = accept(listenFd, nil, nil)
             if fd < 0 { return }  // EWOULDBLOCK: drained
 
-            fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK)
+            _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK)
 
             var one: Int32 = 1
             setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))

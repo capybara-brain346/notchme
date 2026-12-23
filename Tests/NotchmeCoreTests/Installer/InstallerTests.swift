@@ -42,6 +42,18 @@ struct InstallerTests {
         #expect(try json(file) == original)
     }
 
+    @Test func claudeAddsTheTurnEndHooksAndDropsAnOldEntryOfOurs() throws {
+        let old = #"{"hooks":{"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"/old/notch-hook --source claude"}]}]}}"#
+        let file = try make(".claude", file: "settings.json", text: old)
+
+        #expect(Installer.installAll(home: home)["claude"] == .installed)
+
+        let hooks = try #require(json(file)["hooks"] as? [String: Any])
+        #expect(hooks["StopFailure"] != nil)
+        #expect(hooks["Interrupt"] != nil)
+        #expect(hooks["SubagentStop"] == nil)
+    }
+
     @Test func invalidJSONIsRefusedAndUntouched() throws {
         let file = try make(".claude", file: "settings.json", text: "{ \"hooks\": // comment\n")
 

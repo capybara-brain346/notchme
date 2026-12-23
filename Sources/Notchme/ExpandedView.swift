@@ -9,6 +9,7 @@ struct ExpandedView: View {
     @LocalState private var order: [String]
     /// The pending requests the list takes clicks for; nil right after a change.
     @LocalState private var armed: [UUID]?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(store: Store, ui: PanelUI) {
         self.store = store
@@ -68,6 +69,7 @@ struct ExpandedView: View {
                         SessionRow(session: session, store: store, selected: ui.selected == session.id) {
                             ui.toggle(session.id, hasRequest: store.requests.contains { $0.event.session == session.id })
                         }
+                        .transition(Fade())
                     }
                 }
             }
@@ -81,6 +83,8 @@ struct ExpandedView: View {
         guard let selected = ui.selected else { return }
 
         // After this update, so that the card has its new height.
-        DispatchQueue.main.async { proxy.scrollTo(selected) }
+        DispatchQueue.main.async {
+            withAnimation(Theme.spring(reduceMotion)) { proxy.scrollTo(selected) }
+        }
     }
 }

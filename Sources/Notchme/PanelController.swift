@@ -7,17 +7,36 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// Owns the NotchPanel. Transparent pixels of the window pass clicks to the menu bar below.
+/// Owns the NotchPanel, a transparent window of constant size at the top of the screen. The content animates inside it.
+/// Transparent pixels of the window pass clicks to the windows below.
 /// Never set `ignoresMouseEvents`: a window that did loses that per-pixel click-through.
 @MainActor
 final class PanelController {
     private let panel = NotchPanel()
     private let ui = PanelUI()
     private var screenObserver: NSObjectProtocol?
+    private var contentSize = CGSize.zero
+
+    /// Where the content is, in screen coordinates: top centered on the notch.
+    private var content: NSRect { NSRect(origin: ui.geometry.origin(for: contentSize), size: contentSize) }
+
+    /// The pointer is on the black: the notch, or the body below the menu bar.
+    private var pointerOnContent: Bool {
+        let mouse = NSEvent.mouseLocation
+        let geometry = ui.geometry
+        guard NSMouseInRect(mouse, content, false) else { return false }
+
+        return mouse.y <= geometry.screen.frame.maxY - geometry.menuBarHeight
+            || abs(mouse.x - geometry.centerX) <= (geometry.notchWidth ?? 0) / 2
+    }
 
     init(store: Store) {
-        let root = PanelRoot(store: store, ui: ui) { [weak self] size in self?.resize(to: size) }
-        panel.contentView = FirstMouseHostingView(rootView: root)
+        let root = PanelRoot(store: store, ui: ui) { [weak self] size in self?.contentResized(to: size) }
+        let hostingView = FirstMouseHostingView(rootView: root)
+        // The content must not resize the window.
+        hostingView.sizingOptions = []
+        panel.contentView = hostingView
+        ui.pointerInside = { [weak self] in self?.pointerOnContent ?? false }
 
         // NSScreen.screens lags behind this notification, so read it again a moment later.
         screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -26,26 +45,28 @@ final class PanelController {
                 guard let self else { return }
 
                 self.ui.geometry = NotchGeometry.current()
-                // The content size may not change, so move the window here.
-                self.resize(to: self.panel.frame.size)
+                self.place()
             }
         }
     }
 
     func show() {
-        resize(to: ui.geometry.emptySize)
+        place()
         panel.orderFrontRegardless()
     }
 
-    private func resize(to size: CGSize) {
-        panel.geometry = ui.geometry
-        let whole = CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up))
-        let frame = NSRect(origin: ui.geometry.origin(for: whole), size: whole)
+    private func place() {
+        let size = CGSize(width: ui.geometry.canvasWidth, height: Config.expandedMaxHeight)
 
-        guard panel.frame != frame else { return }
+        panel.setFrame(NSRect(origin: ui.geometry.origin(for: size), size: size), display: true)
+    }
 
-        panel.setFrame(frame, display: true)
-        // A window that shrinks away from a still pointer gets no exit event.
-        if !frame.contains(NSEvent.mouseLocation) { ui.pointerLeft() }
+    private func contentResized(to size: CGSize) {
+        let mouse = NSEvent.mouseLocation
+        let wasInside = NSMouseInRect(mouse, content, false)
+        contentSize = size
+
+        // Content that shrinks away from a still pointer gets no exit event.
+        if wasInside, !NSMouseInRect(mouse, content, false) { ui.pointerLeft() }
     }
 }

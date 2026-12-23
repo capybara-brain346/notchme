@@ -10,11 +10,20 @@ public struct ClaudeAdapter: Adapter {
         var e = HookPayload.base(msg, session, kind)
 
         switch kind {
-        case .idle:
-            let type = msg.payload.first("notification_type")
+        case .sessionStart:
+            // Compaction happens in the middle of a turn.
+            if msg.payload.first("source") == "compact" { return nil }
 
-            // Claude sends this with the PermissionRequest: the PermissionRequest card is enough.
-            if type == "permission_prompt" || type == "auth_success" { return nil }
+        case .idle:
+            // Only these types say something about the turn. "permission_prompt" is not one: the PermissionRequest card is enough.
+            switch msg.payload.first("notification_type") {
+            case "idle_prompt": break
+            case "elicitation_dialog", "elicitation_url_dialog", "quota_auto_resume_stale": e.kind = .needsInput
+            case "elicitation_complete", "elicitation_response": e.kind = .toolEnd
+            // The turn continues by itself. No detail: a prompt's detail can become the title.
+            case "quota_auto_resume_fired": (e.kind, e.detail) = (.prompt, nil)
+            default: return nil
+            }
 
         case .permission:
             e.suggestions = msg.payload["permission_suggestions"]?.array ?? []
@@ -65,7 +74,14 @@ public struct ClaudeAdapter: Adapter {
 
         case .stop:
             var out: [String: JSON] = ["continue": false, "stopReason": .string(Config.stopReason)]
-            if request.isRequest { out.merge(decision("deny").object ?? [:]) { $1 } }
+
+            // continue:false alone does not block the tool call or the request in hand.
+            if request.kind == .toolStart {
+                out["hookSpecificOutput"] = ["hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                             "permissionDecisionReason": .string(Config.stopReason)]
+            } else if request.isRequest {
+                out.merge(decision("deny", ["interrupt": true]).object ?? [:]) { $1 }
+            }
 
             return .object(out)
         }

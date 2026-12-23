@@ -16,9 +16,10 @@ public struct Session: Identifiable, Sendable {
     public var nowDoing: String?            // "npm test" for Bash, else "Edit: auth.ts"
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message
-    public var stopFlag: Bool
-    public var stopRequestedAt: Date?
+    public var stopRequestedAt: Date?       // a stop is asked and holds until the next turn
     public var updatedAt: Date
+
+    public var isRunning: Bool { state == .working || state == .needsYou }
 }
 
 /// One open notch-hook connection waiting for a Decision.
@@ -35,6 +36,7 @@ public final class Store: ObservableObject {
     @Published public private(set) var sessions: [String: Session] = [:]
     @Published public private(set) var requests: [PendingRequest] = []   // oldest first
 
+    private var clearedStops: [String: Date] = [:]      // stops of sessions the user cleared before they took effect
     private let adapters: [String: any Adapter]
     private let now: () -> Date
 
@@ -49,9 +51,16 @@ public final class Store: ObservableObject {
     /// Returns the request id when the connection stays open for a user Decision.
     @discardableResult
     public func receive(_ e: Event, respond: @escaping (JSON?) -> Void) -> UUID? {
+        // The end of a subagent says nothing about the turn of the main thread.
+        if e.agent != nil, [.turnEnd, .error, .interrupted, .idle].contains(e.kind) {
+            sessions[e.session]?.updatedAt = now()
+            respond(nil)
+            return nil
+        }
+
         var s = sessions[e.session] ?? Session(
             id: e.session, source: e.source, cwd: e.cwd, process: e.process, state: .working,
-            stopFlag: false, updatedAt: now()
+            stopRequestedAt: clearedStops.removeValue(forKey: e.session), updatedAt: now()
         )
 
         s.updatedAt = now()
@@ -59,9 +68,10 @@ public final class Store: ObservableObject {
         if e.process.pid != nil { s.process = e.process }
         if let t = e.tasks { s.tasks = t }
 
-        // One stop per request: the flag clears once sent. A new prompt or session start is a fresh turn.
-        if s.stopFlag, ![.turnEnd, .sessionEnd, .prompt, .sessionStart].contains(e.kind) {
-            s.stopFlag = false
+        // A stop refuses every tool call and request until the next turn, parallel ones too.
+        if s.stopRequestedAt != nil, e.isRequest || e.kind == .toolStart || e.kind == .toolEnd {
+            // No Stop event follows continue:false, so the main thread is stopped from here on.
+            if e.agent == nil { (s.state, s.nowDoing) = (.stopped, nil) }
             sessions[e.session] = s
             respond(reply(.stop, to: e))
             return nil
@@ -75,35 +85,40 @@ public final class Store: ObservableObject {
             return nil
 
         case .sessionStart, .prompt:
-            s.stopFlag = false
             s.stopRequestedAt = nil
-            s.state = .working
+            s.state = e.kind == .prompt ? .working : .done      // a session start waits for a prompt
             s.result = nil
             s.nowDoing = nil
             if e.kind == .prompt, s.title == nil, e.detail?.isEmpty == false { s.title = e.detail }
 
         case .toolStart:
+            // A background subagent must not hide a failed or stopped main turn.
+            if e.agent != nil, s.state == .failed || s.state == .stopped { break }
+
             s.state = hasRequest(e.session) ? .needsYou : .working
             // A Bash command says what it is; other details need the tool name.
             let named = [e.tool, e.detail].compactMap { $0 }.joined(separator: ": ")
             s.nowDoing = e.tool == "Bash" ? e.detail ?? named : named
 
         case .toolEnd:
-            s.state = hasRequest(e.session) ? .needsYou : .working
+            // A late tool of an ended turn must not revive it.
+            if s.isRunning { s.state = hasRequest(e.session) ? .needsYou : .working }
 
         case .idle:
-            if s.state == .working { s.state = .needsYou }
+            // Claude waits for a prompt: the turn is over and its end never arrived.
+            if s.isRunning, !hasRequest(e.session) { endTurn(&s) }
+
+        case .needsInput:
+            s.state = .needsYou
 
         case .turnEnd:
-            s.state = s.stopRequestedAt != nil ? .stopped : .done
-            s.stopFlag = false
-            s.stopRequestedAt = nil
-            s.nowDoing = nil
+            endTurn(&s)
             if let r = e.result { s.result = r }
 
-        case .error:
-            s.state = .failed
-            if let d = e.detail { s.result = d }
+        case .error, .interrupted:
+            s.state = e.kind == .error ? .failed : .stopped
+            s.nowDoing = nil
+            s.result = e.detail
 
         case .permission, .question, .plan:
             s.state = .needsYou
@@ -150,18 +165,24 @@ public final class Store: ObservableObject {
         settle(r.event.session)
     }
 
-    /// Soft stop: the next event from the session gets continue:false; a pending request gets it now.
+    /// Soft stop: pending requests are refused now, later tool calls and requests until the next turn.
     public func stop(_ session: String) {
-        guard var s = sessions[session] else { return }
+        guard var s = sessions[session], s.isRunning else { return }
 
-        s.stopFlag = true
-        s.stopRequestedAt = now()
-        sessions[session] = s
-
-        for r in requests where r.event.session == session {
-            r.respond(reply(.stop, to: r.event))
-        }
+        let pending = requests.filter { $0.event.session == session }
         requests.removeAll { $0.event.session == session }
+        for r in pending { r.respond(reply(.stop, to: r.event)) }
+
+        s.stopRequestedAt = now()
+
+        // A refused request of the main thread ends the turn, and maybe no further event follows.
+        if pending.contains(where: { $0.event.agent == nil }) {
+            (s.state, s.nowDoing, s.updatedAt) = (.stopped, nil, now())
+        } else {
+            s.state = .working
+        }
+
+        sessions[session] = s
     }
 
     /// Before Jump: free pending requests so the agent shows its own prompt in the terminal.
@@ -170,8 +191,10 @@ public final class Store: ObservableObject {
         settle(session)
     }
 
-    /// After a kill, or when the user clears a finished worker.
+    /// After a kill, or when the user clears a row.
     public func remove(_ session: String) {
+        // Stop, then Clear: the agent must still stop.
+        clearedStops[session] = sessions[session]?.stopRequestedAt
         releaseRequests(of: session)
         sessions[session] = nil
     }
@@ -181,7 +204,7 @@ public final class Store: ObservableObject {
         let cutoff = now().addingTimeInterval(-ttl)
         let stale = sessions.values.filter { s in
             // A live-looking session whose agent process is gone will never send another event.
-            if s.state == .working || s.state == .needsYou || hasRequest(s.id) { return pidGone(s.process.pid) }
+            if s.isRunning || hasRequest(s.id) { return pidGone(s.process.pid) }
             return s.updatedAt <= cutoff
         }
 
@@ -191,11 +214,17 @@ public final class Store: ObservableObject {
 
     /// True when Kill should show: a soft stop had no effect for Config.killOfferDelay.
     public func offersKill(_ session: String) -> Bool {
-        guard let at = sessions[session]?.stopRequestedAt else { return false }
+        guard let s = sessions[session], s.isRunning, let at = s.stopRequestedAt else { return false }
         return now().timeIntervalSince(at) >= Config.killOfferDelay
     }
 
     // MARK: Private
+
+    /// The main turn is over. A request of a background subagent can still wait.
+    private func endTurn(_ s: inout Session) {
+        s.state = hasRequest(s.id) ? .needsYou : s.stopRequestedAt != nil ? .stopped : .done
+        s.nowDoing = nil
+    }
 
     private func hasRequest(_ session: String) -> Bool {
         requests.contains { $0.event.session == session }

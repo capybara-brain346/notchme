@@ -1,7 +1,7 @@
 import SwiftUI
 import NotchmeCore
 
-/// Details under an open row: the pending request, or the progress, the result and the buttons.
+/// Details under an open row: the pending request, or the progress and the result.
 struct SessionDetail: View {
     let session: Session
     @ObservedObject var store: Store
@@ -24,13 +24,9 @@ struct SessionDetail: View {
                     Text("1 of \(requests.count)").font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary)
                 }
 
-                RequestBody(request: request, session: session, store: store).id(request.id)
+                RequestBody(request: request, store: store).id(request.id)
             } else {
                 progress
-
-                SessionButtons(session: session, store: store, ghost: false)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 2)
             }
         }
         .padding(EdgeInsets(top: 4, leading: Config.rowPadding, bottom: 11, trailing: Config.rowPadding))
@@ -38,7 +34,10 @@ struct SessionDetail: View {
     }
 
     @ViewBuilder private var progress: some View {
-        if let tasks = session.tasks, tasks.total > 0 {
+        let tasks = session.tasks.flatMap { $0.total > 0 ? $0 : nil }
+        let result = session.result.flatMap { $0.isEmpty ? nil : $0 }
+
+        if let tasks {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(tasks.done) / \(tasks.total) tasks").font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary)
 
@@ -50,8 +49,17 @@ struct SessionDetail: View {
             }
         }
 
-        if let result = session.result, !result.isEmpty {
+        if let result {
             ResultText(text: result).id(result)
+        }
+
+        // An open card is never empty.
+        if tasks == nil, result == nil {
+            Text([session.nowDoing, session.cwd].compactMap { $0 }.first { !$0.isEmpty } ?? "No details yet")
+                .font(Theme.font(Config.smallFontSize))
+                .foregroundStyle(Theme.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
     }
 }
@@ -61,6 +69,7 @@ private struct ResultText: View {
     let text: String
     @LocalState private var showAll = false
     @LocalState private var truncated = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -75,7 +84,8 @@ private struct ResultText: View {
                 }
 
             if truncated {
-                Button(showAll ? "Show less" : "Show more") { showAll.toggle() }
+                // The state is local, so the spring starts here to reach the black around the card too.
+                Button(showAll ? "Show less" : "Show more") { withAnimation(Theme.spring(reduceMotion)) { showAll.toggle() } }
                     .buttonStyle(.plain)
                     .font(Theme.font(Config.bodyFontSize, .medium))
                     .foregroundStyle(Theme.secondary)
