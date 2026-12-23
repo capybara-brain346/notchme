@@ -63,7 +63,7 @@ public enum JSON: Codable, Equatable, Sendable {
         return nil
     }
 
-    /// First non-empty string among the keys. Agents name the same field differently.
+    /// First non-empty string among the keys.
     public func first(_ keys: String...) -> String? {
         for k in keys {
             if let s = self[k]?.string, !s.isEmpty { return s }

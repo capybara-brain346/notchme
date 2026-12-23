@@ -39,7 +39,7 @@ public enum Installer {
             }
 
             do {
-                let changed = try apply(spec, home: home, install: install)
+                let changed = try JSONHooks.apply(spec, home: home, install: install)
                 results[spec.source] = changed ? (install ? .installed : .removed) : .unchanged
             } catch let error as InstallError {
                 results[spec.source] = .failed(error.message)
@@ -51,40 +51,11 @@ public enum Installer {
         return results
     }
 
-    /// Returns true when a file changed.
-    private static func apply(_ spec: InstallSpec, home: URL, install: Bool) throws -> Bool {
-        switch spec.format {
-        case .kimiToml:
-            return try KimiToml.apply(spec, home: home, install: install)
-        case .clineFiles:
-            return try ClineHooks.apply(spec, home: home, install: install)
-        case .opencodePlugin:
-            return try OpenCodeInstall.apply(spec, home: home, install: install)
-        default:
-            var changed = false
-
-            if let approvals = spec.approvalsPath {
-                changed = try JSONHooks.apply(spec, events: spec.events.filter { !$0.blocks }, path: spec.path, home: home, install: install)
-                changed = try JSONHooks.apply(spec, events: spec.events.filter { $0.blocks }, path: approvals, home: home, install: install) || changed
-            } else {
-                changed = try JSONHooks.apply(spec, events: spec.events, path: spec.path, home: home, install: install)
-            }
-
-            // Uninstall leaves the flag: the user may use Codex hooks of their own.
-            if install, let toml = spec.featuresToml {
-                changed = try CodexFeatures.enable(home.appendingPathComponent(toml)) || changed
-            }
-
-            return changed
-        }
-    }
-
-    /// `"<hookPath>" --source <src> [--event <Name>] [--block]`, with the path shell-escaped by backslashes.
+    /// `"<hookPath>" --source <src> [--block]`, with the path shell-escaped by backslashes.
     /// Not wrapped in quotes: the marker "notch-hook --source" must stay a plain substring of the command.
-    static func command(_ spec: InstallSpec, event: HookEvent?) -> String {
+    static func command(_ spec: InstallSpec, event: HookEvent) -> String {
         var cmd = "\(shellEscape(Config.hookPath.path)) --source \(spec.source)"
-        if let event, spec.passEvent { cmd += " --event \(event.name)" }
-        if event?.blocks == true { cmd += " --block" }
+        if event.blocks { cmd += " --block" }
         return cmd
     }
 

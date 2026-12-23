@@ -2,14 +2,14 @@ import Testing
 import Foundation
 @testable import NotchmeCore
 
-/// Shared by the Adapter tests: a HookMessage from an inline payload, and JSON from a literal.
-func message(_ source: String, _ payload: String, event: String? = nil) -> HookMessage {
-    HookMessage(source: source, event: event, pid: 4242, pid_start: 7, tty: "/dev/ttys001", payload: json(payload))
+/// A HookMessage from an inline payload, and JSON from a literal.
+func message(_ source: String, _ payload: String) -> HookMessage {
+    HookMessage(source: source, pid: 4242, pid_start: 7, tty: "/dev/ttys001", payload: json(payload))
 }
 
 func json(_ s: String) -> JSON { JSON.parse(Data(s.utf8))! }
 
-private let claude = ClaudeStyleAdapter.claude
+private let claude = ClaudeAdapter()
 
 private let bashPermission = """
 {"session_id":"c1a0de00-0002","cwd":"/Users/golden/project","permission_mode":"default","hook_event_name":"PermissionRequest",
@@ -32,7 +32,14 @@ struct ClaudeAdapterTests {
         #expect(e.detail == "swift test")
         #expect(e.cwd == "/Users/golden/project")
         #expect(e.process.pid == 4242)
-        #expect(e.canAnswer)
+    }
+
+    @Test func mcpArgvCommandIsShownOnThePermissionCard() throws {
+        let e = try #require(claude.event(from: message("claude", """
+        {"session_id":"s1","hook_event_name":"PermissionRequest","tool_name":"mcp__shell__run","tool_input":{"command":["rm","-rf","build"]}}
+        """)))
+
+        #expect(e.detail == "rm -rf build")
     }
 
     @Test func permissionReplies() throws {

@@ -4,16 +4,15 @@ import Foundation
 public struct HookMessage: Codable, Sendable {
     public var v: Int
     public var source: String
-    public var event: String?
     public var pid: Int32?
     public var pid_start: Int?
     public var tty: String?
     public var term: [String: String]
     public var payload: JSON
 
-    public init(v: Int = 1, source: String, event: String?, pid: Int32? = nil, pid_start: Int? = nil,
+    public init(v: Int = 1, source: String, pid: Int32? = nil, pid_start: Int? = nil,
                 tty: String? = nil, term: [String: String] = [:], payload: JSON) {
-        self.v = v; self.source = source; self.event = event; self.pid = pid
+        self.v = v; self.source = source; self.pid = pid
         self.pid_start = pid_start; self.tty = tty; self.term = term; self.payload = payload
     }
 }
@@ -74,16 +73,14 @@ public struct Event: Sendable {
     public var questions: [Question]        // kind == .question
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message, on turnEnd
-    public var canAnswer: Bool              // false: card shows "Answer in terminal" only
     public var suggestions: [JSON] = []     // permission_suggestions of a PermissionRequest: the agent's own "always allow" rules
 
     public init(session: String, source: String, kind: EventKind, tool: String? = nil, detail: String? = nil,
                 cwd: String? = nil, process: AgentProcess = AgentProcess(), input: JSON? = nil,
-                questions: [Question] = [], tasks: (done: Int, total: Int)? = nil, result: String? = nil,
-                canAnswer: Bool = true) {
+                questions: [Question] = [], tasks: (done: Int, total: Int)? = nil, result: String? = nil) {
         self.session = session; self.source = source; self.kind = kind; self.tool = tool; self.detail = detail
         self.cwd = cwd; self.process = process; self.input = input; self.questions = questions
-        self.tasks = tasks; self.result = result; self.canAnswer = canAnswer
+        self.tasks = tasks; self.result = result
     }
 
     /// permission / question / plan wait for a user Decision on the open connection.

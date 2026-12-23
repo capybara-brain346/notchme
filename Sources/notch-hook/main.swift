@@ -12,13 +12,8 @@ let termEnvKeys = [
 let socketPath = NSHomeDirectory() + "/Library/Application Support/Notchme/notch.sock"
 let nonBlockingTimeout = 2
 let blockingTimeout = 86400 - 10
-// Duplicate of Config.agents processNames (this binary cannot import NotchmeCore). IDE-hosted sources
-// (cursor, antigravity, cline) are absent on purpose: their ancestor is the IDE, so no pid is sent.
-let processNames: [String: Set<String>] = [
-    "claude": ["claude"], "codex": ["codex"], "gemini": ["gemini", "node"], "grok": ["grok"],
-    "copilot": ["copilot", "node"], "droid": ["droid"], "qwen": ["qwen", "node"], "qoder": ["qodercli", "qoder"],
-    "codebuddy": ["codebuddy"], "kimi": ["kimi"], "kiro": ["kiro-cli", "kiro"], "opencode": ["opencode", "bun", "node"],
-]
+// Duplicate of Config.agents processNames (this binary cannot import NotchmeCore).
+let processNames: [String: Set<String>] = ["claude": ["claude"]]
 
 func arg(_ name: String) -> String? {
     let a = CommandLine.arguments
@@ -119,13 +114,6 @@ func readAll(_ fd: Int32) -> Data {
     return out
 }
 
-/// Antigravity refuses a tool call when PreToolUse prints nothing; "ask" hands it to its own prompt.
-func fallback(source: String?) -> String? {
-    source == "antigravity" && arg("--event") == "PreToolUse" ? #"{"decision":"ask"}"# : nil
-}
-
-var printed = false
-
 func run() {
     guard let source = arg("--source") else { return }
     let block = CommandLine.arguments.contains("--block")
@@ -143,7 +131,6 @@ func run() {
     for k in termEnvKeys { if let v = ProcessInfo.processInfo.environment[k] { term[k] = v } }
 
     var msg: [String: Any] = ["v": 1, "source": source, "term": term, "payload": payload]
-    if let e = arg("--event") { msg["event"] = e }
     if let a = agent { msg["pid"] = Int(a.pbi_pid); msg["pid_start"] = Int(a.pbi_start_tvsec) }
     if let t = ttyName() { msg["tty"] = t }
 
@@ -164,9 +151,7 @@ func run() {
 
     data.append(0x0A)
     FileHandle.standardOutput.write(data)
-    printed = true
 }
 
 run()
-if !printed, let f = fallback(source: arg("--source")) { print(f) }
 exit(0)

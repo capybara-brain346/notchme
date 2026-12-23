@@ -21,35 +21,15 @@ struct RequestCard: View {
                     .controlSize(.small)
             }
 
-            if request.displayOnly {
-                displayOnly
-            } else {
-                switch event.kind {
-                case .question: QuestionBody(request: request, store: store)
-                case .plan: PlanBody(request: request, store: store)
-                default: PermissionBody(request: request, store: store)
-                }
+            switch event.kind {
+            case .question: QuestionBody(request: request, store: store)
+            case .plan: PlanBody(request: request, store: store)
+            default: PermissionBody(request: request, store: store)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.18)))
-    }
-
-    /// The agent cannot take an answer from us (event.canAnswer == false).
-    private var displayOnly: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if event.kind == .question {
-                ForEach(event.questions, id: \.id) { Text($0.text) }
-            } else if let d = event.detail {
-                CodeText(text: d, maxHeight: 120)
-            }
-            HStack {
-                Text("Answer in terminal").foregroundStyle(.secondary)
-                Spacer()
-                Button("Dismiss") { store.dismiss(request.id) }.controlSize(.small)
-            }
-        }
     }
 }
 

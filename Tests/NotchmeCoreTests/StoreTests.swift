@@ -13,8 +13,8 @@ private struct EchoAdapter: Adapter {
 struct StoreTests {
     let store = Store(adapters: ["echo": EchoAdapter()])
 
-    func ev(_ kind: EventKind, canAnswer: Bool = true) -> Event {
-        Event(session: "echo:1", source: "echo", kind: kind, canAnswer: canAnswer)
+    func ev(_ kind: EventKind) -> Event {
+        Event(session: "echo:1", source: "echo", kind: kind)
     }
 
     @Test func permissionWaitsForDecisionThenReplies() {
@@ -56,18 +56,6 @@ struct StoreTests {
 
         #expect(sent == [nil, .string("stop"), nil, nil])
         #expect(store.sessions["echo:1"]?.state == .working)
-    }
-
-    @Test func unanswerableQuestionRepliesAtOnceAndShowsCard() {
-        var sent: [JSON?] = []
-        let id = store.receive(ev(.question, canAnswer: false)) { sent.append($0) }
-
-        #expect(id == nil)
-        #expect(sent == [nil])
-        #expect(store.requests.first?.displayOnly == true)
-
-        store.receive(ev(.toolStart)) { sent.append($0) }
-        #expect(store.requests.isEmpty)
     }
 
     @Test func turnEndCountsDoneAndSessionEndRemoves() {

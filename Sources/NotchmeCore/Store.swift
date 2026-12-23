@@ -19,14 +19,12 @@ public struct Session: Identifiable, Sendable {
     public var updatedAt: Date
 }
 
-/// One open notch-hook connection waiting for a Decision, or a display-only card (`respond == nil`).
+/// One open notch-hook connection waiting for a Decision.
 public struct PendingRequest: Identifiable {
     public let id: UUID
     public let event: Event
     public let createdAt: Date
-    let respond: ((JSON?) -> Void)?
-
-    public var displayOnly: Bool { respond == nil }
+    let respond: (JSON?) -> Void
 }
 
 /// All sessions and pending requests, in memory only (technical-spec section 8). Main thread only.
@@ -60,9 +58,6 @@ public final class Store: ObservableObject {
         if let cwd = e.cwd { s.cwd = cwd }
         if e.process.pid != nil { s.process = e.process }
         if let t = e.tasks { s.tasks = t }
-
-        // Any later event from the session means the agent moved on: close its display-only cards.
-        requests.removeAll { $0.event.session == e.session && $0.displayOnly }
 
         // One stop per request: the flag clears once sent. A new prompt or session start is a fresh turn.
         if s.stopFlag, ![.turnEnd, .sessionEnd, .prompt, .sessionStart].contains(e.kind) {
@@ -116,13 +111,8 @@ public final class Store: ObservableObject {
             sessions[e.session] = s
             let id = UUID()
 
-            if e.canAnswer {
-                requests.append(PendingRequest(id: id, event: e, createdAt: now(), respond: respond))
-            } else {
-                requests.append(PendingRequest(id: id, event: e, createdAt: now(), respond: nil))
-                respond(nil)
-            }
-            return e.canAnswer ? id : nil
+            requests.append(PendingRequest(id: id, event: e, createdAt: now(), respond: respond))
+            return id
         }
 
         sessions[e.session] = s
@@ -137,7 +127,7 @@ public final class Store: ObservableObject {
         guard let i = requests.firstIndex(where: { $0.id == id }) else { return }
 
         let r = requests.remove(at: i)
-        r.respond?(reply(d, to: r.event))
+        r.respond(reply(d, to: r.event))
         settle(r.event.session)
     }
 
@@ -149,11 +139,6 @@ public final class Store: ObservableObject {
         settle(r.event.session)
     }
 
-    /// Close a display-only card.
-    public func dismiss(_ id: UUID) {
-        requests.removeAll { $0.id == id && $0.displayOnly }
-    }
-
     /// Soft stop: the next event from the session gets continue:false; a pending request gets it now.
     public func stop(_ session: String) {
         guard var s = sessions[session] else { return }
@@ -163,7 +148,7 @@ public final class Store: ObservableObject {
         sessions[session] = s
 
         for r in requests where r.event.session == session {
-            r.respond?(reply(.stop, to: r.event))
+            r.respond(reply(.stop, to: r.event))
         }
         requests.removeAll { $0.event.session == session }
     }
@@ -213,7 +198,7 @@ public final class Store: ObservableObject {
 
     private func releaseRequests(of session: String) {
         for r in requests where r.event.session == session {
-            r.respond?(nil)
+            r.respond(nil)
         }
         requests.removeAll { $0.event.session == session }
     }

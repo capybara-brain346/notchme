@@ -3,12 +3,13 @@ import Foundation
 /// Merges our entries into a JSON hooks file. Shortcut: JSONSerialization sorts keys, so a user file loses its key order
 /// (comments never parse and are refused as invalid JSON); upgrade to a text-level editor if users complain.
 enum JSONHooks {
-    static func apply(_ spec: InstallSpec, events: [HookEvent], path: String, home: URL, install: Bool) throws -> Bool {
-        let url = home.appendingPathComponent(path)
+    /// Returns true when the file changed.
+    static func apply(_ spec: InstallSpec, home: URL, install: Bool) throws -> Bool {
+        let url = home.appendingPathComponent(spec.path)
         let original = try readRoot(url)
         var root = original
 
-        update(&root, spec, events, install: install)
+        update(&root, spec, install: install)
 
         if NSDictionary(dictionary: root).isEqual(to: original) { return false }
 
@@ -27,23 +28,8 @@ enum JSONHooks {
         return root
     }
 
-    private static func update(_ root: inout [String: Any], _ spec: InstallSpec, _ events: [HookEvent], install: Bool) {
-        if spec.format == .kiro {
-            let before = root["hooks"] as? [Any] ?? []
-            var list = strip(before)
-
-            if install {
-                list += events.map { kiroEntry(spec, $0) }
-                if root["version"] == nil { root["version"] = "v1" }
-            }
-
-            if list.isEmpty && before.isEmpty { return }
-            root["hooks"] = list.isEmpty ? nil : list
-            return
-        }
-
-        let key = spec.format == .antigravity ? Config.installName : "hooks"
-        let before = root[key] as? [String: Any] ?? [:]
+    private static func update(_ root: inout [String: Any], _ spec: InstallSpec, install: Bool) {
+        let before = root["hooks"] as? [String: Any] ?? [:]
         var map = before
 
         for (event, value) in before {
@@ -53,14 +39,12 @@ enum JSONHooks {
         }
 
         if install {
-            for event in events {
+            for event in spec.events {
                 map[event.name] = (map[event.name] as? [Any] ?? []) + [entry(spec, event)]
             }
-
-            if root["version"] == nil, spec.format == .flat || spec.format == .copilot { root["version"] = 1 }
         }
 
-        if !map.isEmpty { root[key] = map } else if !before.isEmpty { root[key] = nil }
+        if !map.isEmpty { root["hooks"] = map } else if !before.isEmpty { root["hooks"] = nil }
     }
 
     /// Removes our entries. A group {hooks:[...]} keeps the user's handlers and goes away when none are left.
@@ -90,26 +74,6 @@ enum JSONHooks {
         let cmd = Installer.command(spec, event: event)
         let handler: [String: Any] = ["type": "command", "command": cmd, "timeout": event.timeout]
 
-        switch spec.format {
-        case .flat:
-            return ["command": cmd]
-        case .copilot:
-            return ["type": "command", "bash": cmd, "timeoutSec": event.timeout]
-        case .antigravity:
-            // Tool events are wrapped in a matcher group; model events (Stop) are the bare handler, else they never fire.
-            guard let matcher = event.matcher else { return handler }
-            return ["matcher": matcher, "hooks": [handler]]
-        case .nested(let defaultMatcher):
-            var group: [String: Any] = ["hooks": [handler]]
-            if let matcher = event.matcher ?? defaultMatcher { group["matcher"] = matcher }
-            return group
-        default:
-            return handler
-        }
-    }
-
-    private static func kiroEntry(_ spec: InstallSpec, _ event: HookEvent) -> [String: Any] {
-        ["name": "Notchme \(event.name)", "trigger": event.name,
-         "action": ["type": "command", "command": Installer.command(spec, event: event)], "timeout": event.timeout]
+        return ["matcher": Config.claudeMatcher, "hooks": [handler]]
     }
 }

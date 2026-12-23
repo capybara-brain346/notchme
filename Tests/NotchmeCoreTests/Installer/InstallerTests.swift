@@ -34,7 +34,6 @@ struct InstallerTests {
         #expect(hooks["SessionEnd"] != nil)
         let text = try String(contentsOf: file, encoding: .utf8)
         #expect(text.contains("--source claude --block"))
-        #expect(!text.contains("--source claude --event"))
         #expect(FileManager.default.fileExists(atPath: file.path + ".notchme-backup"))
 
         #expect(Installer.installAll(home: home)["claude"] == .unchanged)
@@ -52,39 +51,6 @@ struct InstallerTests {
         }
 
         #expect(try String(contentsOf: file, encoding: .utf8) == "{ \"hooks\": // comment\n")
-    }
-
-    @Test func codexFlagIsSetWithoutTouchingTheRest() throws {
-        let toml = try make(".codex", file: "config.toml", text: "model = \"gpt\"\n\n[features]\nother = 1\n\n[tui]\nx = 2\n")
-
-        #expect(Installer.installAll(home: home)["codex"] == .installed)
-
-        let text = try String(contentsOf: toml, encoding: .utf8)
-        #expect(text == "model = \"gpt\"\n\n[features]\nhooks = true\nother = 1\n\n[tui]\nx = 2\n")
-        #expect(FileManager.default.fileExists(atPath: home.appendingPathComponent(".codex/hooks.json").path))
-        #expect(Installer.installAll(home: home)["codex"] == .unchanged)
-    }
-
-    @Test func codexFeaturesHeaderWithCommentIsNotDuplicated() throws {
-        let toml = try make(".codex", file: "config.toml", text: "[features]  # x\nother = 1\n")
-
-        #expect(Installer.installAll(home: home)["codex"] == .installed)
-        #expect(try String(contentsOf: toml, encoding: .utf8) == "[features]  # x\nhooks = true\nother = 1\n")
-    }
-
-    @Test func kimiBlockIsAddedAndRemoved() throws {
-        let original = "default_model = \"k2\"\n\n[[hooks]]\nevent = \"Stop\"\ncommand = \"echo user\"\n"
-        let toml = try make(".kimi-code", file: "config.toml", text: original)
-
-        #expect(Installer.installAll(home: home)["kimi"] == .installed)
-
-        let text = try String(contentsOf: toml, encoding: .utf8)
-        #expect(text.hasPrefix(original))
-        #expect(text.contains("--source kimi"))
-        #expect(Installer.installAll(home: home)["kimi"] == .unchanged)
-
-        #expect(Installer.uninstallAll(home: home)["kimi"] == .removed)
-        #expect(try String(contentsOf: toml, encoding: .utf8) == original)
     }
 
     @Test func symlinkedConfigStaysASymlink() throws {

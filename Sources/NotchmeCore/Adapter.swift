@@ -2,7 +2,7 @@ import Foundation
 
 /// One per agent. The only agent-specific code in the app (technical-spec section 7).
 public protocol Adapter: Sendable {
-    /// "claude", "codex", ... Same value as notch-hook --source.
+    /// "claude". Same value as notch-hook --source.
     var source: String { get }
 
     /// nil = ignore this message.
@@ -19,13 +19,7 @@ public enum Adapters {
         uniqueKeysWithValues: registered.map { ($0.source, $0) }
     )
 
-    static let registered: [any Adapter] = [
-        ClaudeStyleAdapter.claude, ClaudeStyleAdapter.codex, ClaudeStyleAdapter.qwen, ClaudeStyleAdapter.qoder,
-        ClaudeStyleAdapter.droid, ClaudeStyleAdapter.codebuddy, ClaudeStyleAdapter.grok, ClaudeStyleAdapter.kimi,
-        ClaudeStyleAdapter.kiro,
-        ObserveAdapter.gemini, ObserveAdapter.antigravity, ObserveAdapter.cursor, ObserveAdapter.copilot, ObserveAdapter.cline,
-        OpenCodeAdapter(),
-    ]
+    static let registered: [any Adapter] = [ClaudeAdapter()]
 
     public static func event(from msg: HookMessage) -> Event? {
         all[msg.source]?.event(from: msg)

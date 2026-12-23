@@ -35,11 +35,11 @@ c.sendall(b'{"stdout":{"ok":true}}\n'); c.close()
 PY
 SRV=$!
 for _ in $(seq 50); do [ -S "$SOCK" ] && break; sleep 0.1; done
-OUT=$(echo "$FIX" | "$HOOK" --source claude --event PreToolUse --block); CODE=$?
+OUT=$(echo "$FIX" | "$HOOK" --source claude --block); CODE=$?
 wait $SRV
 rm -f "$SOCK"
 [ "$OUT" = '{"ok":true}' ] && [ $CODE -eq 0 ] || fail "(b) expected {\"ok\":true} exit 0, got '$OUT' / $CODE"
-for k in '"source":"claude"' '"event":"PreToolUse"' '"hook_event_name":"PreToolUse"' '"v":1'; do
+for k in '"source":"claude"' '"hook_event_name":"PreToolUse"' '"v":1'; do
   grep -q "$k" "$CAPTURE" || fail "(b) request line lacks $k: $(cat "$CAPTURE")"
 done
 echo "ok (b) fake Socket"
