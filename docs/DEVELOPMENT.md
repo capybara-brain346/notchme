@@ -18,12 +18,15 @@ Needs the Swift toolchain (Command Line Tools). No Xcode. SwiftUI `@State` is a 
 The installer needs a public repository and the asset names `Notchme.zip` and `Notchme.zip.sha256`.
 
 1. Increase `CFBundleVersion` in `Resources/Info.plist`, and `CFBundleShortVersionString` for a new version.
-2. Run `swift test` and `scripts/build-app.sh`.
-3. Publish the two files. Remove `--prerelease` for a stable release.
+2. Merge to `main` and wait for CI to pass.
+3. Push a tag that starts with `v` and the `CFBundleShortVersionString`. A suffix such as `-beta.1` makes a pre-release.
 
 ```
-gh release create v0.1.0-beta.1 --prerelease --generate-notes dist/Notchme.zip dist/Notchme.zip.sha256
+git tag v0.1.0
+git push origin v0.1.0
 ```
+
+`.github/workflows/release.yml` runs the CI checks, compares the tag with `Info.plist`, builds the app and publishes the two files. `.github/workflows/ci.yml` runs the same checks for each pull request and each push to `main`. The website deploy is manual.
 
 GitHub never uses a pre-release as the latest release, so the plain install command gives stable versions only. It fails until the first stable release exists.
 
@@ -38,6 +41,7 @@ GitHub never uses a pre-release as the latest release, so the plain install comm
 | `Resources/Info.plist` | App bundle plist (LSUIElement, Apple Events text) |
 | `Resources/Fonts/` | Geist and Geist Mono, with their license |
 | `scripts/build-app.sh` | Builds `dist/Notchme.app` and the release files |
+| `.github/workflows/` | CI and the release on a version tag |
 | `web/public/install.sh` | The installer |
 | `web/` | Landing page (Next.js); run `pnpm install` and `pnpm dev` from there |
 
