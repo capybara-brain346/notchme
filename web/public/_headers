@@ -1,0 +1,12 @@
+# An earlier direct Cloudflare API upload stored some assets without a Content-Type.
+# Wrangler does not upload an unchanged file again, so these rules set the missing types.
+# Remove a rule after the file changes and Wrangler uploads it again with its own type.
+
+/opengraph-image.png
+  Content-Type: image/png
+
+/_next/static/media/opengraph-image.:hash.png
+  Content-Type: image/png
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
