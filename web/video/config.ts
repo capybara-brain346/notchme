@@ -94,12 +94,12 @@ export const jumpPoint = { x: 719, y: 139 } as const;
 
 export type VideoSession = Session & { agent: AgentId };
 
-/** Each agent does only what its Adapter supports: plans are Claude only, and Gemini requests have no answer in the notch. */
+/** Each agent does only what its Adapter supports: plans are Claude only, Pi has no questions in the notch, and Gemini requests have no answer there. */
 export const videoSessions: VideoSession[] = [
   { ...sessions.infra, agent: "claude" },
   { ...sessions.web, agent: "codex" },
-  { ...sessions.search, agent: "opencode", state: "working", doing: "Edit: index.ts" },
-  { ...sessions.api, agent: "pi" },
+  { ...sessions.search, agent: "pi", state: "working", doing: "Edit: index.ts" },
+  { ...sessions.api, agent: "opencode" },
   { ...sessions.docs, agent: "gemini" },
 ];
 
