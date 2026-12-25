@@ -10,6 +10,7 @@ final class PanelUI: ObservableObject {
     @Published private(set) var hovering = false
     @Published var selected: String?                  // session whose card is open
     @Published private(set) var opened = false        // held open for a pending request
+    @Published private(set) var dragging = false      // the user moves the Panel to another edge: nothing of it shows
     @Published var geometry = NotchGeometry.current()
 
     var expanded: Bool { hovering || opened }
@@ -24,8 +25,23 @@ final class PanelUI: ObservableObject {
     private var collapseTask: Task<Void, Never>?
     private var collapseAt: ContinuousClock.Instant?   // set while a collapse is pending
 
+    /// Closes a Panel that hover opened; one that a request holds open shows again after the drop.
+    func startDrag() {
+        dragging = true
+        collapseTask?.cancel()
+        collapseAt = nil
+        areas = []
+        hovering = false
+    }
+
+    func endDrag() {
+        dragging = false
+    }
+
     /// Counted per area: the enter of one can arrive before the exit of the other.
     func setHover(_ area: Area, _ inside: Bool) {
+        guard !dragging else { return }
+
         guard inside else {
             areas.remove(area)
             if areas.isEmpty { collapse(after: Config.hoverCollapseDelay) }

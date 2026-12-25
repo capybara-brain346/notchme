@@ -78,6 +78,8 @@ Claude Code gives its limits only to a status line. Notchme puts `notch-hook` in
 
 Hover over the notch or click it to open the panel. A new request opens the panel on its session.
 
+To move the panel, drag the three dots at its bottom to the top, left or right edge of the screen. You can also drag the notch or the strip. You can release anywhere: the panel goes to the nearest of the three edges. At a side edge, the strip is vertical and stays visible while the panel is open.
+
 <p>
 <img src="docs/readme/permissions.png" alt="A permission request that shows the command pnpm test, with the buttons Deny, Always allow and Allow" width="57%">
 <img src="docs/readme/questions.png" alt="A question with several options, two of them selected, and a Submit button" width="40%">

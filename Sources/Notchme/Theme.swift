@@ -47,6 +47,7 @@ enum Theme {
     static let green = Color(hex: Config.greenColor)
     static let yellow = Color(hex: Config.yellowColor)
     static let red = Color(hex: Config.redColor)
+    static let dockZone = Color(hex: Config.dockZoneColor)
 
     /// The one spring of the Panel; none with Reduce Motion.
     static func spring(_ reduceMotion: Bool) -> Animation? {

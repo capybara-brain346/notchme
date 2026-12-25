@@ -7,7 +7,7 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// Owns the NotchPanel, a transparent window of constant size at the top of the screen. The content animates inside it.
+/// Owns the NotchPanel, a transparent window of constant size at the dock edge of the screen. The content animates inside it.
 /// Transparent pixels of the window pass clicks to the windows below.
 /// Never set `ignoresMouseEvents`: a window that did loses that per-pixel click-through.
 @MainActor
@@ -17,21 +17,23 @@ final class PanelController {
     private var screenObserver: NSObjectProtocol?
     private var contentSize = CGSize.zero
 
-    /// Where the content is, in screen coordinates: top centered on the notch.
+    /// Where the content is, in screen coordinates: top centered on the notch, or at the middle of a side edge.
     private var content: NSRect { NSRect(origin: ui.geometry.origin(for: contentSize), size: contentSize) }
 
-    /// The pointer is on the black: the notch, or the body below the menu bar.
+    /// The pointer is on the black: the notch, or the body below the menu bar. At a side, anywhere on the content.
     private var pointerOnContent: Bool {
         let mouse = NSEvent.mouseLocation
         let geometry = ui.geometry
         guard NSMouseInRect(mouse, content, false) else { return false }
+        guard geometry.edge == .top else { return true }
 
         return mouse.y <= geometry.screen.frame.maxY - geometry.menuBarHeight
             || abs(mouse.x - geometry.centerX) <= (geometry.notchWidth ?? 0) / 2
     }
 
     init(store: Store, notices: @escaping () -> [String]) {
-        let root = PanelRoot(store: store, ui: ui) { [weak self] size in self?.contentResized(to: size) }
+        let root = PanelRoot(store: store, ui: ui, onSize: { [weak self] size in self?.contentResized(to: size) },
+                             onDrag: { [weak self] in self?.drag() })
         let hostingView = FirstMouseHostingView(rootView: root)
         // The content must not resize the window.
         hostingView.sizingOptions = []
@@ -54,6 +56,29 @@ final class PanelController {
     func show() {
         place()
         panel.orderFrontRegardless()
+    }
+
+    /// Follows a drag to its drop. The gesture only starts it and the mouse button ends it: a gesture that SwiftUI cancels
+    /// cannot leave the Panel hidden. Called on each move of the gesture.
+    private func drag() {
+        guard !ui.dragging else { return }
+
+        ui.startDrag()
+        let overlay = DragOverlay()
+
+        Task {
+            while NSEvent.pressedMouseButtons & 1 != 0 {
+                overlay.follow(NSEvent.mouseLocation, on: ui.geometry)
+                try? await Task.sleep(for: .seconds(Config.dragFrameInterval))
+            }
+
+            let edge = await overlay.drop(at: NSEvent.mouseLocation, on: ui.geometry)
+            DockEdge.current = edge
+            // Only the edge: the main screen can be another one now, and the zones were on this one.
+            ui.geometry.edge = edge
+            place()
+            ui.endDrag()
+        }
     }
 
     private func place() {

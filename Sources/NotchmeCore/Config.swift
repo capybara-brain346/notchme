@@ -222,6 +222,33 @@ public enum Config {
     /// Urgency: order of the statuses in the strip and of the session rows.
     public static let stateOrder: [SessionState] = [.needsYou, .failed, .working, .done, .stopped]
 
+    // MARK: Docking
+
+    /// UserDefaults key of the edge of the last drop.
+    public static let dockEdgeKey = "dockEdge"
+    public static let dockEdgeDefault = DockEdge.top
+    /// A press that moves less than this is a click, not a drag.
+    public static let dragMinDistance: CGFloat = 8
+    /// The three dots at the bottom of the open Panel: they show where to drag it. The whole row takes the drag.
+    public static let dragHint = "Drag to move"
+    public static let dragDotSize: CGFloat = 4
+    public static let dragDotSpacing: CGFloat = 4
+    public static let dragRowHeight: CGFloat = 16
+    /// How often the chip follows the pointer during a drag.
+    public static let dragFrameInterval: TimeInterval = 1.0 / 120
+    public static let dragChipSize: CGFloat = 32
+    public static let dragChipIconSize: CGFloat = 24
+    /// A drop zone: its side along the screen edge, and the other one.
+    /// Not a CGSize: Swift 6.4.2 crashes on a constant one in a release build.
+    public static let dockZoneLength: CGFloat = 150
+    public static let dockZoneDepth: CGFloat = 105
+    public static let dockZoneGap: CGFloat = 8                // between a zone and its edge
+    public static let dockZoneCornerRadius: CGFloat = 28
+    public static let dockZoneColor: UInt32 = 0xFFFFFF
+    public static let dockZoneIdleOpacity = 0.45              // a zone that is not the nearest
+    /// Length of the strip at a side edge with no sessions: something to drag and to hover.
+    public static let stripEmptyLength: CGFloat = 32
+
     /// Expanded Panel. `expandedMaxHeight` includes the menu bar.
     public static let expandedWidth: CGFloat = 640
     public static let expandedMaxHeight: CGFloat = 640

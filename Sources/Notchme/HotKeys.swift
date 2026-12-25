@@ -104,7 +104,7 @@ struct PermissionHotKeys: ViewModifier {
     private func decide(_ decision: @escaping () -> Decision) -> () -> Void {
         { [store, ui, request] in
             let session = request.event.session
-            guard ui.expanded, ui.selected == session,
+            guard !ui.dragging, ui.expanded, ui.selected == session,
                   store.requests.first(where: { $0.event.session == session })?.id == request.id else { return }
 
             store.decide(request.id, decision())

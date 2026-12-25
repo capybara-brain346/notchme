@@ -36,7 +36,10 @@ struct ExpandedView: View {
     }
 
     private var listMaxHeight: CGFloat {
-        Config.expandedMaxHeight - ui.geometry.menuBarHeight - 2 * Config.expandedPadding - noticesHeight
+        // Only the Panel at the top has the menu bar over it.
+        let menuBar = ui.geometry.edge == .top ? ui.geometry.menuBarHeight : 0
+
+        return Config.expandedMaxHeight - menuBar - 2 * Config.expandedPadding - noticesHeight
     }
 
     var body: some View {
@@ -51,12 +54,17 @@ struct ExpandedView: View {
                 // A card that goes away puts another button under the pointer: a double click must not press it.
                 // Compared here, not set in onChange, so the block applies in the same update as the change.
                 list.allowsHitTesting(armed == requestIDs)
+                    // Takes the press while the list does not.
+                    .background { Color.clear.contentShape(Rectangle()) }
+                    // Does nothing: a drag from here belongs to its button, text or field, and never moves the Panel.
+                    .gesture(DragGesture(minimumDistance: Config.dragMinDistance))
             }
 
-            // Both are below the list, and the list gives them their room.
+            // All are below the list, and the list gives them their room.
             VStack(spacing: 0) {
                 UsageView(store: store)
                 noticeLines
+                dragDots
             }
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { noticesHeight = $0 }
         }
@@ -70,6 +78,21 @@ struct ExpandedView: View {
             try? await Task.sleep(for: .seconds(Config.requestArmDelay))
             if !Task.isCancelled { armed = requestIDs }
         }
+    }
+
+    /// Hover opens the Panel before a drag can start, so the open Panel shows a place to drag. PanelRoot has the gesture.
+    private var dragDots: some View {
+        HStack(spacing: Config.dragDotSpacing) {
+            ForEach(0..<3, id: \.self) { _ in
+                Circle().fill(Theme.secondary).frame(width: Config.dragDotSize, height: Config.dragDotSize)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Config.dragRowHeight)
+        .contentShape(Rectangle())
+        .help(Config.dragHint)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Config.dragHint)
     }
 
     private var noticeLines: some View {
