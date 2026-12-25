@@ -27,8 +27,39 @@ struct SessionInfoTests {
 
         """, to: "session.jsonl")
 
-        #expect(SessionInfo.title(transcript: path) == "new name")
-        #expect(SessionInfo.title(transcript: path + ".missing") == nil)
+        #expect(SessionInfo.read(transcript: path).title == "new name")
+        #expect(SessionInfo.read(transcript: path + ".missing").title == nil)
+    }
+
+    @Test func modelIsTheNewestReplyOfTheMainThread() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let path = try write("""
+        {"type":"assistant","message":{"model":"claude-sonnet-4-6"}}
+        {"type":"assistant","message":{"model":"claude-opus-5-6-20261001"}}
+        {"type":"assistant","isSidechain":true,"message":{"model":"claude-haiku-4-5"}}
+        {"type":"assistant","message":{"model":"<synthetic>"}}
+        {"type":"ai-title","aiTitle":"generated"}
+
+        """, to: "session.jsonl")
+
+        #expect(SessionInfo.read(transcript: path) == (title: "generated", model: "claude-opus-5-6-20261001"))
+        #expect(SessionInfo.modelName("claude-opus-5-6-20261001") == "Opus 5.6")
+        #expect(SessionInfo.modelName("claude-opus-4-20250514") == "Opus 4")
+        #expect(SessionInfo.modelName("gpt-6") == "gpt-6")
+    }
+
+    @Test func branchOfARepositoryAndOfADetachedWorktree() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        _ = try write("ref: refs/heads/feature/login\n", to: "app/.git/HEAD")
+        _ = try write("0123456789abcdef0123456789abcdef01234567\n", to: "app/.git/worktrees/fix/HEAD")
+        _ = try write("gitdir: ../app/.git/worktrees/fix\n", to: "fix/.git")
+        _ = try write("", to: "plain/a.txt")
+
+        #expect(SessionInfo.branch(cwd: root.path + "/app") == "feature/login")
+        #expect(SessionInfo.branch(cwd: root.path + "/fix") == "0123456")
+        #expect(SessionInfo.branch(cwd: root.path + "/plain") == nil)
     }
 
     @Test func repoFromSubdirectoryAndWorktreeAndNilOutsideGit() throws {

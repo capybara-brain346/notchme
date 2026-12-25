@@ -86,6 +86,41 @@ public enum Config {
         #"(?<![-\w.])(curl|wget)\b[^;&\n]*\|\s*(sudo\s+)?(/[\w/]*/)?(ba|z|da|k)?sh(?![-\w.])"#,
     ]
 
+    // MARK: Permissions
+
+    /// Tools whose text shows as a diff on the permission card.
+    public static let editTools: Set<String> = ["Edit", "MultiEdit", "Write", "NotebookEdit"]
+
+    /// A card shows these as escapes, like control characters: they are invisible or change the text direction.
+    public static let hiddenScalars: [ClosedRange<UInt32>] = [
+        0x061C...0x061C, 0x200B...0x200B, 0x200E...0x200F, 0x202A...0x202E, 0x2060...0x2060, 0x2066...0x2069, 0xFEFF...0xFEFF,
+    ]
+
+    /// Shortcuts of the shown permission card. Control-Option: the Panel opens by itself,
+    /// so a shortcut like Cmd-A would allow a command while the user types.
+    public struct Shortcut: Sendable {
+        public let keyCode: UInt32     // virtual key code: a position on the keyboard, named by the US layout
+        public let label: String
+    }
+
+    public static let shortcutModifiers: UInt32 = 0x1000 | 0x0800     // Carbon controlKey | optionKey
+    public static let allowShortcut = Shortcut(keyCode: 0x00, label: "⌃⌥A")
+    public static let denyShortcut = Shortcut(keyCode: 0x02, label: "⌃⌥D")
+    public static let alwaysAllowShortcut = Shortcut(keyCode: 0x25, label: "⌃⌥L")
+
+    // MARK: Codex
+
+    /// approvals_reviewer values with which Codex decides itself, so no card must hold its request.
+    public static let codexAutomaticReviewers: Set<String> = ["auto_review", "auto-review", "automatic", "guardian_subagent"]
+    /// The newest turn_context is searched in this much of the end of a rollout.
+    public static let codexRolloutTailBytes = 4 * 1024 * 1024
+    public static let codexQuestionTool = "request_user_input"
+    /// The limit_id of the plan's rate limits; other ids are other limits. A reading without an id is the plan's too.
+    public static let codexLimitId = "codex"
+    /// Heads the answers that Codex gets as the reason of a refused request_user_input.
+    public static let codexAnswerPreamble = "The user already answered these questions in Notchme. "
+        + "Use these answers as the result of request_user_input. Do not ask again."
+
     // MARK: Jump
 
     /// Each external command (osascript, tmux, wezterm, ...) is killed after this long.
@@ -128,10 +163,54 @@ public enum Config {
     /// How often the TUI plugin looks at the session that the TUI shows.
     public static let openCodeRouteMilliseconds = 500
 
+    // MARK: Status line
+
+    /// Where the Installer saves the user's own status line, relative to the home directory. It is in appSupportDir.
+    public static let statusLineFile = "Library/Application Support/Notchme/statusline.json"
+    public static let statusLineFileMode = 0o600
+    /// notch-hook runs as the status line with this flag. It cannot import Config: it holds copies of the file, the flag, the
+    /// message type, the env key and the send time.
+    public static let statusLineFlag = "--statusline"
+    /// A status line command with this marker is ours. Keep fixed: a changed value wraps our own command again.
+    public static let statusLineMarker = "notch-hook --statusline"
+    /// The type of the message that carries the status line input.
+    public static let statusLineMessageType = "statusline"
+    /// Set for the user's command: a command that calls ours again must not run without end.
+    public static let statusLineNestedKey = "NOTCHME_STATUSLINE"
+    /// notch-hook drops the message when the app does not take it in this time.
+    public static let statusLineSendMilliseconds = 200
+
+    // MARK: Usage
+
+    /// Transcripts and databases, relative to the home directory.
+    public static let claudeProjectsDir = ".claude/projects"
+    public static let codexSessionsDir = ".codex/sessions"
+    public static let piSessionsDir = ".pi/agent/sessions"
+    public static let openCodeDatabase = ".local/share/opencode/opencode.db"
+    public static let openCodeBusyMilliseconds: Int32 = 200
+    public static let usageReadChunkBytes = 1024 * 1024
+    /// How often usage is read while the Panel is open.
+    public static let usageRefreshInterval: TimeInterval = 30
+    /// A limit reading older than this is unknown.
+    public static let usageStaleAfter: TimeInterval = 60 * 60
+    public static let fiveHourWindowMinutes = 300
+    public static let sevenDayWindowMinutes = 7 * 24 * 60
+    /// Used percent from which a limit is yellow, then red.
+    public static let usageWarnPercent = 80
+    public static let usageCriticalPercent = 95
+    public static let usageLineSpacing: CGFloat = 4
+
     // MARK: Session info
 
-    /// The session title is searched in this much of the end of a transcript (transcripts can be many MB).
+    /// The session title and model are searched in this much of the end of a transcript (transcripts can be many MB).
     public static let titleTailBytes = 256 * 1024
+    /// Characters of a commit hash, shown for a detached HEAD.
+    public static let shortHashLength = 7
+
+    // MARK: Activity
+
+    /// Items of a session's activity list; older ones drop.
+    public static let timelineLimit = 50
 
     // MARK: Panel
 
@@ -207,6 +286,8 @@ public enum Config {
     public static let radioSize: CGFloat = 14
     public static let textFieldHeight: CGFloat = 34
     public static let resultLineLimit = 6
+    public static let taskLineLimit = 2
+    public static let listSpacing: CGFloat = 4                // between the lines of a list in a card
     public static let messageLineSpacing: CGFloat = 3
     public static let codeLineSpacing: CGFloat = 2
     public static let codeMaxHeight: CGFloat = 160
@@ -278,6 +359,7 @@ public struct HookEvent: Sendable {
     public let timeout: Int
     public let blocks: Bool           // notch-hook gets --block
     var flat = false                  // the event's list holds the handlers, not {matcher, hooks} groups
+    var matcher = Config.hookMatcher  // tool names of a group
 }
 
 /// Where the Installer writes for one agent. All paths are relative to the home directory.
@@ -290,12 +372,12 @@ public struct InstallSpec: Sendable {
 }
 
 extension Config {
-    /// Matcher of every hook group.
+    /// Matcher of a hook group, if the event has no other.
     public static let hookMatcher = ""
     /// Antigravity names the top-level keys of its hooks.json after the tools that own them.
     public static let antigravityHookGroup = "notchme"
 
-    /// Only permission requests block. Never a plain tool event: that would stall every tool call.
+    /// Only permission requests block, and Codex's question tool. Never a plain tool event: that would stall every tool call.
     private static func events(_ names: [String], blocking: Set<String> = [], flat: Set<String> = [],
                                capped: Set<String> = []) -> [HookEvent] {
         names.map { name in
@@ -307,11 +389,13 @@ extension Config {
 
     /// "Interrupt" needs Claude Code 2.1.335: an older version warns about the unknown hook name.
     private static let claudeEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
-                                       "PermissionRequest", "Notification", "Stop", "StopFailure", "SubagentStop", "Interrupt",
+                                       "PermissionRequest", "Notification", "Stop", "StopFailure", "SubagentStart",
+                                       "SubagentStop", "Interrupt",
                                        "SessionEnd"]
 
     private static let codexEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostModelRequest",
-                                      "PermissionRequest", "Stop", "Interrupt", "SessionEnd"]
+                                      "PermissionRequest", "Stop", "SubagentStop", "Interrupt",
+                                      "SessionEnd"]
 
     private static let geminiEvents = ["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeTool", "AfterTool",
                                        "Notification"]
@@ -323,7 +407,9 @@ extension Config {
                     format: .hooks(events(claudeEvents, blocking: ["PermissionRequest"]))),
         // Codex refuses a hooks.json with top-level keys other than "description" and "hooks".
         InstallSpec(source: "codex", detect: ".codex", path: ".codex/hooks.json",
-                    format: .hooks(events(codexEvents, blocking: ["PermissionRequest"], capped: ["SessionEnd", "Interrupt"]))),
+                    format: .hooks(events(codexEvents, blocking: ["PermissionRequest"], capped: ["SessionEnd", "Interrupt"])
+                        // A second PreToolUse group, after the plain one: it waits for the answer to a question.
+                        + [HookEvent(name: "PreToolUse", timeout: blockingHookTimeout, blocks: true, matcher: codexQuestionTool)])),
         InstallSpec(source: "gemini", detect: ".gemini", path: ".gemini/settings.json",
                     format: .hooks(events(geminiEvents, blocking: []), unit: .milliseconds)),
         // Antigravity wraps only the handlers of tool events in a matcher group.

@@ -29,7 +29,7 @@ struct ClaudeAdapterTests {
         #expect(e.session == "claude:c1a0de00-0002")
         #expect(e.kind == .permission)
         #expect(e.tool == "Bash")
-        #expect(e.detail == "swift test")
+        #expect(e.detail == "swift test\n\ndescription: Run the tests")
         #expect(e.cwd == "/Users/golden/project")
         #expect(e.process.pid == 4242)
     }
@@ -56,7 +56,7 @@ struct ClaudeAdapterTests {
         let wrap = { (d: String) in json(#"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":\#(d)}}"#) }
 
         #expect(claude.reply(.allow, to: e) == wrap(#"{"behavior":"allow"}"#))
-        #expect(claude.reply(.deny, to: e) == wrap(#"{"behavior":"deny"}"#))
+        #expect(claude.reply(.deny(), to: e) == wrap(#"{"behavior":"deny"}"#))
         // No permission_suggestions: plain allow. With them: echoed as updatedPermissions.
         #expect(claude.reply(.alwaysAllow, to: e) == wrap(#"{"behavior":"allow"}"#))
 
@@ -93,7 +93,7 @@ struct ClaudeAdapterTests {
         #expect(e.detail == "1. Add adapters\n2. Test")
 
         #expect(claude.reply(.allow, to: e)?["hookSpecificOutput"]?["decision"]?["updatedInput"] == e.input)
-        #expect(claude.reply(.deny, to: e)?["hookSpecificOutput"]?["decision"] == json(#"{"behavior":"deny"}"#))
+        #expect(claude.reply(.deny(), to: e)?["hookSpecificOutput"]?["decision"] == json(#"{"behavior":"deny"}"#))
     }
 
     @Test func stopContinuesFalseAndDeniesAPendingRequest() throws {

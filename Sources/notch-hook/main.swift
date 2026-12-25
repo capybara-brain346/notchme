@@ -8,6 +8,9 @@ import Darwin
 let socketPath = NSHomeDirectory() + "/Library/Application Support/Notchme/notch.sock"
 let nonBlockingTimeout = 2
 let blockingTimeout = 86400 - 10
+// Duplicates of Config.codexAutomaticReviewers and Config.codexRolloutTailBytes.
+let codexAutomaticReviewers: Set<String> = ["auto_review", "auto-review", "automatic", "guardian_subagent"]
+let codexRolloutTailBytes = 4 * 1024 * 1024
 
 func arg(_ name: String) -> String? {
     let a = CommandLine.arguments
@@ -68,23 +71,40 @@ func readAll(_ fd: Int32) -> Data {
     return out
 }
 
+/// Codex's own reviewer decides this request: a card would only hold it up.
+/// Not for an MCP tool: its connector can have another reviewer, so the user is asked.
+func codexReviews(_ payload: Any?) -> Bool {
+    guard let p = payload as? [String: Any], p["hook_event_name"] as? String == "PermissionRequest",
+          (p["tool_name"] as? String)?.hasPrefix("mcp__") != true,
+          let rollout = p["transcript_path"] as? String else { return false }
+
+    return CodexReview.isAutomatic(rollout: rollout, tailBytes: codexRolloutTailBytes, reviewers: codexAutomaticReviewers)
+}
+
 /// Tells the caller that nobody decided. That is not the same as an app that does not run.
 func reportNoReply() {
     FileHandle.standardError.write(Data("no reply\n".utf8))
 }
 
 func run() {
+    if CommandLine.arguments.contains("--statusline") { runStatusLine() }
+
     guard let source = arg("--source") else { return }
     let block = CommandLine.arguments.contains("--block")
 
     // Read stdin to EOF first: an agent that sees us exit early writes into a closed pipe (EPIPE).
     let stdin = FileHandle.standardInput.readDataToEndOfFile()
 
+    let parsed = try? JSONSerialization.jsonObject(with: stdin, options: .fragmentsAllowed)
+
+    // Printing nothing leaves the request to Codex.
+    if source == "codex", codexReviews(parsed) { return }
+
     guard let fd = connectSocket() else { return }
     defer { close(fd) }
 
     // The app never sees a payload that does not parse, so a request must not pass as "no opinion".
-    guard let payload = try? JSONSerialization.jsonObject(with: stdin, options: .fragmentsAllowed) else {
+    guard let payload = parsed else {
         if block { reportNoReply() }
         return
     }
@@ -112,6 +132,7 @@ func run() {
     }
 
     msg["term"] = term
+    if block { msg["block"] = true }
     if let t = tty { msg["tty"] = t }
 
     guard var line = try? JSONSerialization.data(withJSONObject: msg, options: [.withoutEscapingSlashes]) else {

@@ -113,6 +113,10 @@ assert.deepEqual(request.tool_input, { command: "npm test" });
 assert.equal(request.always, true);
 assert.ok(request.args.includes("--block"));
 
+// The allowed call goes to the activity.
+await until(() => names().includes("PreToolUse"), "PreToolUse");
+assert.deepEqual(sent()[1].tool_input, { command: "npm test" });
+
 // No reply from an app that did not decide: run.
 reply({});
 assert.equal(await emit("tool_call", bash("ls")), undefined);
@@ -123,8 +127,8 @@ clear();
 assert.equal(await emit("tool_call", bash("make")), undefined);
 assert.equal(await emit("tool_call", bash("make")), undefined);
 assert.equal(await emit("tool_call", bash("make clean")), undefined);
-await until(() => names().length === 3, "three hooks");
-assert.deepEqual(names().sort(), ["PermissionRequest", "PermissionRequest", "PreToolUse"]);
+await until(() => names().length === 5, "five hooks");
+assert.deepEqual(names().sort(), ["PermissionRequest", "PermissionRequest", "PreToolUse", "PreToolUse", "PreToolUse"]);
 
 reply({ PermissionRequest: { decision: "deny" } });
 assert.deepEqual(await emit("tool_call", bash("rm x")), denied);

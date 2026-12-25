@@ -53,7 +53,12 @@ struct ExpandedView: View {
                 list.allowsHitTesting(armed == requestIDs)
             }
 
-            noticeLines.onGeometryChange(for: CGFloat.self, of: \.size.height) { noticesHeight = $0 }
+            // Both are below the list, and the list gives them their room.
+            VStack(spacing: 0) {
+                UsageView(store: store)
+                noticeLines
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { noticesHeight = $0 }
         }
         .padding(Config.expandedPadding)
         .onAppear { notices = ui.notices() }

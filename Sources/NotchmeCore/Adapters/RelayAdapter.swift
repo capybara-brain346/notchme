@@ -53,7 +53,7 @@ public struct RelayAdapter: Adapter {
         switch d {
         case .allow: ["decision": "allow"]
         case .alwaysAllow: ["decision": "always"]
-        case .deny: ["decision": "deny"]
+        case .deny(let reason): .object(["decision": "deny"].merging(reason.map { ["message": .string($0)] } ?? [:]) { $1 })
         case .release: ["decision": "ask"]
         case .answer(let chosen): ["answers": .object(chosen.mapValues { .array($0.map(JSON.string)) })]
         case .stop: ["abort": true]

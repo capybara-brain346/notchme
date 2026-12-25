@@ -7,12 +7,16 @@ enum JSONHooks {
     static func apply(_ spec: InstallSpec, _ events: [HookEvent], unit: TimeoutUnit, to url: URL, install: Bool) throws -> Bool {
         let original = try readRoot(url)
         var root = original
-        let wanted = install ? events.map { ($0.name, entry(spec, $0, unit: unit)) } : []
+        let wanted = install ? events : []
 
-        update(&root, spec.root, Dictionary(uniqueKeysWithValues: wanted))
+        update(&root, spec.root, Dictionary(grouping: wanted, by: \.name).mapValues { $0.map { entry(spec, $0, unit: unit) } })
 
         if NSDictionary(dictionary: root).isEqual(to: original) { return false }
 
+        return try writeRoot(root, to: url)
+    }
+
+    static func writeRoot(_ root: [String: Any], to url: URL) throws -> Bool {
         let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         return try FileWrite.write(data + Data("\n".utf8), to: url)
     }
@@ -28,33 +32,35 @@ enum JSONHooks {
         return root
     }
 
-    /// `wanted` holds our one entry for each event; it is empty to uninstall.
-    private static func update(_ root: inout [String: Any], _ key: String, _ wanted: [String: [String: Any]]) {
+    /// `wanted` holds our entries for each event; it is empty to uninstall.
+    private static func update(_ root: inout [String: Any], _ key: String, _ wanted: [String: [[String: Any]]]) {
         let before = root[key] as? [String: Any] ?? [:]
         var map = before
 
-        for (event, value) in before {
+        for (event, value) in before where wanted[event] == nil {
             guard let list = value as? [Any] else { continue }
-            // Codex trusts a hook by its position: a list that is already right stays as it is.
-            if let entry = wanted[event], holdsOnly(entry, list) { continue }
 
             let kept = strip(list)
             map[event] = kept.isEmpty ? nil : kept
         }
 
-        for (event, entry) in wanted {
-            let list = map[event] as? [Any] ?? []
-            if !holdsOnly(entry, list) { map[event] = list + [entry] }
+        for (event, entries) in wanted {
+            var missing = entries
+
+            // Codex trusts a hook by its position: an entry of ours that is right stays where it is.
+            let kept = (map[event] as? [Any] ?? []).compactMap { item -> Any? in
+                guard let i = missing.firstIndex(where: { NSDictionary(dictionary: $0).isEqual(item) }) else {
+                    return strip([item]).first
+                }
+
+                missing.remove(at: i)
+                return item
+            }
+
+            map[event] = kept + missing
         }
 
         if !map.isEmpty { root[key] = map } else if !before.isEmpty { root[key] = nil }
-    }
-
-    /// True when `entry` is in the list once and nothing else of ours is.
-    private static func holdsOnly(_ entry: [String: Any], _ list: [Any]) -> Bool {
-        let others = list.filter { !(($0 as? NSDictionary)?.isEqual(to: entry) ?? false) }
-
-        return others.count == list.count - 1 && NSArray(array: strip(others)).isEqual(to: others)
     }
 
     /// Removes our entries. A group {hooks:[...]} keeps the user's handlers and goes away when none are left.
@@ -84,6 +90,6 @@ enum JSONHooks {
         let cmd = Installer.command(spec, event: event)
         let handler: [String: Any] = ["type": "command", "command": cmd, "timeout": event.timeout * unit.rawValue]
 
-        return event.flat ? handler : ["matcher": Config.hookMatcher, "hooks": [handler]]
+        return event.flat ? handler : ["matcher": event.matcher, "hooks": [handler]]
     }
 }

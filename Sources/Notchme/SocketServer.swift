@@ -79,6 +79,10 @@ final class SocketServer {
     }
 
     func start() throws {
+        // The status line sender does not wait for a reply. SO_NOSIGPIPE fails on a peer that already closed,
+        // so without this the reply would end the app.
+        signal(SIGPIPE, SIG_IGN)
+
         let dir = (path as NSString).deletingLastPathComponent
         try FileManager.default.createDirectory(
             atPath: dir, withIntermediateDirectories: true,

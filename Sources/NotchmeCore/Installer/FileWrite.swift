@@ -9,6 +9,11 @@ enum FileWrite {
         do { return try Data(contentsOf: target) } catch { throw InstallError(message: "cannot read \(target.path): left untouched") }
     }
 
+    /// Where `write` keeps the copy of a file from before our first write.
+    static func backupURL(of url: URL) -> URL {
+        URL(fileURLWithPath: url.resolvingSymlinksInPath().path + ".notchme-backup")
+    }
+
     /// Writes at the symlink target through a temp file + rename. Returns false when the bytes are already there.
     /// With `backup`, an existing file is copied once to <file>.notchme-backup before our first write.
     @discardableResult
@@ -22,7 +27,7 @@ enum FileWrite {
         try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
 
         if backup, old != nil {
-            let copy = URL(fileURLWithPath: target.path + ".notchme-backup")
+            let copy = backupURL(of: target)
             if !fm.fileExists(atPath: copy.path) { try fm.copyItem(at: target, to: copy) }
         }
 

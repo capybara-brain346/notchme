@@ -12,6 +12,7 @@ enum PiExtension {
       let queue = Promise.resolve();
       let listener; // AbortController of the open StopListener
       let last; // last assistant message of the run
+      const inputs = new Map(); // tool input by call id: the end event has none
 
       const session = (ctx) => ({ session_id: ctx.sessionManager.getSessionId(), cwd: ctx.cwd });
 
@@ -67,7 +68,9 @@ enum PiExtension {
       });
 
       on("tool_execution_end", (e, ctx) => {
-        send(ctx, "PostToolUse", { tool_name: e.toolName });
+        const input = inputs.get(e.toolCallId);
+        inputs.delete(e.toolCallId);
+        send(ctx, "PostToolUse", { tool_name: e.toolName, tool_input: input, tool_response: { success: !e.isError } });
       });
 
       on("agent_settled", (e, ctx) => {
@@ -103,6 +106,7 @@ enum PiExtension {
       // The app decides with the gate setting whether this is a request: if not, its reply is empty at once.
       pi.on("tool_call", async (e, ctx) => {
         let asked = false; // from the request on, an error must block
+        inputs.set(e.toolCallId, e.input);
 
         try {
           const tool = e.toolName;
@@ -128,9 +132,11 @@ enum PiExtension {
           }
 
           switch (reply?.decision) {
-            case "allow": return;
-            case "always": always.add(key); return;
-            case "deny": return DENIED;
+            // An allowed call shows in the activity too.
+            case "always": always.add(key); // falls through
+            case "allow": send(ctx, "PreToolUse", call); return;
+            // With a reason Pi goes on, so that the model can act on it.
+            case "deny": return reply.message ? { block: true, reason: `${DENIED.reason}: ${reply.message}` } : DENIED;
             case "ask": break;
             default: if (!lost) return; // no opinion, or the app does not run
           }

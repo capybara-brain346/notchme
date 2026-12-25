@@ -101,6 +101,7 @@ struct PanelRoot: View {
         let neck = (geometry.notchWidth ?? 0) + 2 * Config.shoulderRadius
 
         return ExpandedView(store: store, ui: ui)
+            .environmentObject(ui)
             .frame(width: Config.expandedWidth)
             .transition(.modifier(active: Grow(progress: 0, neck: neck), identity: Grow(progress: 1, neck: neck)))
     }

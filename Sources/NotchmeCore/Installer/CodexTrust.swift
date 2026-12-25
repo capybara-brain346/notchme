@@ -18,7 +18,9 @@ public enum CodexTrust {
 
         return events.allSatisfy { event in
             // Codex names a hook by file, event, position of its group and position in the group.
-            guard let group = (hooks[event.name] as? [Any])?.firstIndex(where: JSONHooks.isOurs) else { return false }
+            guard let group = (hooks[event.name] as? [Any])?.firstIndex(where: {
+                JSONHooks.isOurs($0) && ($0 as? [String: Any])?["matcher"] as? String == event.matcher
+            }) else { return false }
 
             let header = "[hooks.state.\"\(file.path):\(snakeCase(event.name)):\(group):0\"]"
             guard let start = lines.firstIndex(of: header) else { return false }

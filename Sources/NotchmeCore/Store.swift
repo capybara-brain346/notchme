@@ -11,6 +11,9 @@ public struct Session: Identifiable, Sendable {
     public var cwd: String?
     public var title: String?               // transcript title, or the first prompt line
     public var repo: String?                // git repository name of cwd
+    public var branch: String?              // git branch of cwd, a short hash when detached
+    public var model: String?               // model id or name of the main thread
+    public var activity = SessionActivity()
     public var process: AgentProcess        // for Stop/Kill and Jump
     public var state: SessionState {
         didSet { endedAt = isRunning ? nil : endedAt ?? updatedAt }
@@ -64,9 +67,14 @@ public final class Store: ObservableObject {
         if e.kind == .stopListener { return listen(e, respond: respond) }
         if e.kind != .attach { dropPassedRequests(by: e) }
 
-        // The end of a subagent says nothing about the turn of the main thread.
-        if e.agent != nil, [.turnEnd, .error, .interrupted, .idle].contains(e.kind) {
-            sessions[e.session]?.updatedAt = now()
+        // The start or end of a subagent says nothing about the turn of the main thread.
+        if e.kind == .subagentStart || e.agent != nil && [.turnEnd, .error, .interrupted, .idle].contains(e.kind) {
+            if var s = sessions[e.session] {
+                s.updatedAt = now()
+                s.activity.record(e, doing: nil, at: now())
+                sessions[e.session] = s
+            }
+
             respond(nil)
             return nil
         }
@@ -80,6 +88,8 @@ public final class Store: ObservableObject {
         // Some agents have no pid on purpose: a terminal alone is also news.
         if e.process.pid != nil || e.process.tty != nil || !e.process.term.isEmpty { s.process = e.process }
         if let t = e.title { s.title = t }
+        // A subagent can run another model.
+        if let m = e.model, e.agent == nil { s.model = m }
 
         if e.kind == .attach {
             if sessions[e.session] == nil { s.state = .done }
@@ -90,6 +100,12 @@ public final class Store: ObservableObject {
 
         s.updatedAt = now()
         if let t = e.tasks { s.tasks = t }
+        if e.cleared { (s.activity, s.tasks) = (SessionActivity(), nil) }
+
+        let listed = s.activity.tasks
+        s.activity.record(e, doing: e.tool == nil ? nil : activity(e), at: now())
+        // Claude's Task tools send no whole list: the counts come from ours.
+        if s.activity.tasks != listed { s.tasks = (s.activity.tasks.filter(\.isDone).count, s.activity.tasks.count) }
 
         // A stop refuses every tool call and request until the next turn, parallel ones too.
         // A passive request that the Adapter cannot refuse still shows: the agent waits in its terminal.
@@ -154,6 +170,13 @@ public final class Store: ObservableObject {
             sessions[e.session] = s
             let id = UUID()
 
+            // Codex reports one question through two hooks: the card that can answer it is the only one.
+            let answerable = requests.contains { $0.event.canAnswer && $0.event.session == e.session && $0.event.input == e.input }
+            if !e.canAnswer, e.input != nil, answerable {
+                respond(nil)
+                return nil
+            }
+
             guard e.canAnswer else {
                 respond(nil)
                 requests.append(PendingRequest(id: id, event: e, createdAt: now()) { _ in })
@@ -163,8 +186,8 @@ public final class Store: ObservableObject {
             requests.append(PendingRequest(id: id, event: e, createdAt: now(), respond: respond))
             return id
 
-        // Both return above.
-        case .attach, .stopListener:
+        // All return above.
+        case .attach, .stopListener, .subagentStart:
             break
         }
 
@@ -173,15 +196,14 @@ public final class Store: ObservableObject {
         return nil
     }
 
-    /// Title and repository, read from disk after the Event. A nil title keeps the current one.
-    public func describe(_ session: String, title: String?, repo: String?) {
+    /// Title, repository, branch and model, read from disk after the Event. A nil title or model keeps the current one.
+    public func describe(_ session: String, title: String?, repo: String?, branch: String? = nil, model: String? = nil) {
         guard var s = sessions[session] else { return }
 
-        let newTitle = title ?? s.title
-        guard s.title != newTitle || s.repo != repo else { return }
+        let newTitle = title ?? s.title, newModel = model ?? s.model
+        guard s.title != newTitle || s.repo != repo || s.branch != branch || s.model != newModel else { return }
 
-        s.title = newTitle
-        s.repo = repo
+        (s.title, s.repo, s.branch, s.model) = (newTitle, repo, branch, newModel)
         sessions[session] = s
     }
 

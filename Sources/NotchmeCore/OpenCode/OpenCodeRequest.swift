@@ -46,6 +46,9 @@ public struct OpenCodeRequest: Equatable, Sendable {
         let decisions = ["allow": "once", "always": "always", "deny": "reject"]
         guard let decision = reply?.first("decision").flatMap({ decisions[$0] }) else { return nil }
 
-        return OpenCodeCall(method: "POST", path: path + "/reply", body: ["decision": .string(decision)])
+        var body: [String: JSON] = ["decision": .string(decision)]
+        body["message"] = reply?["message"]
+
+        return OpenCodeCall(method: "POST", path: path + "/reply", body: .object(body))
     }
 }

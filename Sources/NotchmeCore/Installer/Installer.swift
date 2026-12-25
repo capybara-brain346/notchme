@@ -58,12 +58,13 @@ public enum Installer {
 
             do {
                 let url = home.appendingPathComponent(spec.path)
-                let changed = switch spec.format {
+                var changed = switch spec.format {
                 case .hooks(let events, let unit):
                     try JSONHooks.apply(spec, events, unit: unit, to: url, install: install)
                 case .file(let contents):
                     try ManagedFile.apply(contents, to: url, install: install)
                 }
+                if spec.source == "claude" { changed = try StatusLine.apply(to: url, home: home, install: install) || changed }
                 results[spec.source] = changed ? (install ? .installed : .removed) : .unchanged
             } catch let error as InstallError {
                 results[spec.source] = .failed(error.message)
@@ -83,7 +84,7 @@ public enum Installer {
         return cmd
     }
 
-    private static func shellEscape(_ s: String) -> String {
+    static func shellEscape(_ s: String) -> String {
         s.map { ($0.isASCII && ($0.isLetter || $0.isNumber)) || "/._-+:@%,=".contains($0) ? String($0) : "\\\($0)" }.joined()
     }
 }

@@ -44,8 +44,9 @@ struct OpenCodeTranslatorTests {
                                                #"{"sessionID":"ses_root","id":"call_1","input":{"command":"npm test"}}"#)))
         #expect(tool.first?.kind == .toolStart && tool.first?.tool == "Bash" && tool.first?.detail == "npm test")
 
-        // The end of a subagent turn says nothing about the root.
-        #expect(t.translate(envelope("session.execution.succeeded", #"{"sessionID":"ses_child"}"#)).isEmpty)
+        // The end of a subagent turn says nothing about the root's: it ends the subagent only.
+        let child = events(t.translate(envelope("session.execution.succeeded", #"{"sessionID":"ses_child"}"#)))
+        #expect(child.map(\.kind) == [.turnEnd] && child.first?.agent == "ses_child")
 
         _ = t.translate(envelope("session.text.ended", #"{"sessionID":"ses_root","text":"All pass."}"#))
         let end = events(t.translate(envelope("session.execution.succeeded", #"{"sessionID":"ses_root"}"#)))

@@ -44,6 +44,16 @@ struct CodexAdapterTests {
         #expect(codexEvent(#""hook_event_name":"PostModelRequest","status":"failed","error":"quota""#)?.detail == "quota")
     }
 
+    @Test func aSubagentStopEndsOnlyTheSubagent() throws {
+        let stop = try #require(codexEvent(#""hook_event_name":"SubagentStop","agent_id":"a1""#))
+        #expect(stop.kind == .turnEnd && stop.agent == "a1")
+        #expect(codex.reply(.release, to: stop) == nil)
+        #expect(codexEvent(#""hook_event_name":"SubagentStop""#) == nil)
+
+        guard case .hooks(let events, _) = Config.installSpecs.first(where: { $0.source == "codex" })?.format else { return }
+        #expect(events.contains { $0.name == "SubagentStop" && !$0.blocks })
+    }
+
     /// The user allows what the card shows, so it must show all that Codex asks for.
     @Test func aCardShowsEachFieldOfTheRequest() {
         func detail(_ tool: String, _ input: String) -> String? {
@@ -67,7 +77,7 @@ struct CodexAdapterTests {
         let permission = try #require(codexEvent(#""hook_event_name":"PermissionRequest","tool_name":"Bash""#))
         let tool = try #require(codexEvent(#""hook_event_name":"PreToolUse","tool_name":"Bash""#))
 
-        for (decision, event) in [(Decision.deny, permission), (.stop, permission), (.stop, tool)] {
+        for (decision, event) in [(Decision.deny(), permission), (.stop, permission), (.stop, tool)] {
             let reply = try #require(codex.reply(decision, to: event))
             let text = String(decoding: reply.data(), as: UTF8.self)
 
@@ -164,7 +174,7 @@ struct RelayAdapterTests {
 
         #expect(pi.reply(.allow, to: gated) == ["decision": "allow"])
         #expect(pi.reply(.alwaysAllow, to: gated) == ["decision": "always"])
-        #expect(pi.reply(.deny, to: gated) == ["decision": "deny"])
+        #expect(pi.reply(.deny(), to: gated) == ["decision": "deny"])
         #expect(pi.reply(.release, to: gated) == ["decision": "ask"])
         #expect(pi.reply(.answer(["q": ["a", "b"]]), to: gated) == json(#"{"answers":{"q":["a","b"]}}"#))
         #expect(pi.reply(.stop, to: gated) == ["abort": true])

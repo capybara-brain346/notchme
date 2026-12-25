@@ -35,7 +35,9 @@ public struct ClaudeAdapter: Adapter {
                 e.questions = HookPayload.questions(e.input)
             } else if e.tool == "ExitPlanMode" {
                 e.kind = .plan
-                e.detail = e.input?.first("plan")
+                // Next to the plan it can ask for permissions: those show too.
+                e.detail = [e.input?.first("plan"), HookPayload.fields(e.input, except: "plan")]
+                    .compactMap { $0 }.joined(separator: "\n\n")
             }
 
         case .turnEnd:
@@ -54,8 +56,8 @@ public struct ClaudeAdapter: Adapter {
         case .release:
             return nil
 
-        case .deny:
-            return HookOutput.permission("deny")
+        case .deny(let reason):
+            return HookOutput.permission("deny", reason.map { ["message": .string($0)] } ?? [:])
 
         case .allow:
             return allow(request)

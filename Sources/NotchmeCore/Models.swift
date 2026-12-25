@@ -9,11 +9,13 @@ public struct HookMessage: Codable, Sendable {
     public var tty: String?
     public var term: [String: String]
     public var payload: JSON
+    public var block: Bool?             // notch-hook --block: the sender waits for a Decision
+    public var type: String?             // nil for a hook event; Config.statusLineMessageType for a status line input
 
     public init(v: Int = 1, source: String, pid: Int32? = nil, pid_start: Int? = nil,
-                tty: String? = nil, term: [String: String] = [:], payload: JSON) {
+                tty: String? = nil, term: [String: String] = [:], payload: JSON, block: Bool? = nil) {
         self.v = v; self.source = source; self.pid = pid
-        self.pid_start = pid_start; self.tty = tty; self.term = term; self.payload = payload
+        self.pid_start = pid_start; self.tty = tty; self.term = term; self.payload = payload; self.block = block
     }
 }
 
@@ -45,6 +47,7 @@ public struct AgentProcess: Equatable, Sendable {
 
 public enum EventKind: String, Sendable {
     case sessionStart, prompt, toolStart, toolEnd, permission, question, plan, idle, turnEnd, sessionEnd, error, interrupted, needsInput
+    case subagentStart
     case attach                             // the terminal of a session: it never changes a state
     case stopListener                       // a connection that waits to be answered when the user presses Stop
 }
@@ -81,10 +84,16 @@ public struct Event: Sendable {
     public var cwd: String?
     public var process: AgentProcess
     public var input: JSON?                 // raw tool input, echoed back in replies
+    public var changes: [Change] = []       // kind == .permission: the text of an edit; `detail` holds the other fields
     public var questions: [Question]        // kind == .question
     public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message, on turnEnd
     public var agent: String? = nil         // subagent id; nil on the main thread
+    public var agentType: String? = nil     // "Explore"
+    public var model: String? = nil         // model id or name, when the agent sends it
+    public var response: JSON? = nil        // tool response of a finished tool
+    public var failed: Bool = false         // a finished tool that did not succeed
+    public var cleared: Bool = false        // a session start after "clear": what the session did starts from zero
     public var transcript: String? = nil    // path of the session's JSONL transcript
     public var suggestions: [JSON] = []     // permission_suggestions of a PermissionRequest: the agent's own "always allow" rules
     public var title: String? = nil         // session title that the agent gives; it wins over the prompt
@@ -107,7 +116,7 @@ public struct Event: Sendable {
 /// What the user decided on a card.
 public enum Decision: Equatable, Sendable {
     case allow
-    case deny
+    case deny(String? = nil)              // the text tells the agent why
     case alwaysAllow
     case answer([String: [String]])         // questionID -> chosen labels (or the "Other" free text)
     case stop                               // soft stop: continue:false

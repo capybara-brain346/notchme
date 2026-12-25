@@ -21,9 +21,11 @@ Notchme is a free, open source (MIT) macOS app that shows the sessions of your c
 | You want to | Use |
 | --- | --- |
 | See which session needs you | The icons and counts in the notch |
-| Approve or refuse a command | Allow, Deny or Always allow |
+| Approve or refuse a command or a file change | Allow, Deny (with a reason if you want) or Always allow |
 | Answer a question from an agent | Pick one option or several, or type your own answer |
 | Review a plan | Approve or Keep planning |
+| See what a session did | Its open card: model, branch, files, lines, commands, tasks, subagents and activity |
+| See your limits and tokens | The usage lines below the sessions |
 | Go to the terminal of a session | Jump |
 | End a session that runs too long | Stop, then Kill if Stop has no effect |
 
@@ -47,6 +49,8 @@ curl -fsSL https://notchme.xyz/install.sh | sh -s v0.1.0-beta.1
 
 On each start, Notchme adds its hooks to the agents that it finds on your Mac. While it runs, it checks them each minute. It adds the hooks of a new agent, and puts back a hook that another program removed. **Uninstall hooks** stops this. Start a new session, and it shows in the notch.
 
+Claude Code gives its limits only to a status line. Notchme puts `notch-hook` in front of yours in `~/.claude/settings.json`: it reads the limits, then runs your command, so your status line looks the same. Your original is saved in `~/Library/Application Support/Notchme/statusline.json`, and **Uninstall hooks** puts it back.
+
 ## Agents
 
 | | Claude Code | Codex | Gemini CLI | Antigravity CLI | OpenCode 2.x | Pi |
@@ -54,16 +58,18 @@ On each start, Notchme adds its hooks to the agents that it finds on your Mac. W
 | Session states, last message, Jump | Yes | Yes | Yes | Yes, but no last message | Yes | Yes |
 | Allow and Deny | Yes | Yes | In the terminal | In the terminal | Yes | Yes, if you turn it on |
 | Always allow | Yes | No | In the terminal | In the terminal | Yes | Until Pi quits |
-| Answer questions | Yes | In the terminal | In the terminal | In the terminal | Yes | In the terminal |
+| Answer questions | Yes | Yes | In the terminal | In the terminal | Yes | In the terminal |
 | Approve plans | Yes | In the terminal | In the terminal | In the terminal | No plan request | No plan request |
 | Task progress | Yes | Yes | Yes | No | Yes, if its todo tool is on | No |
+| Limits (5 hours, 7 days) | Yes, in terminal sessions | Yes | No | No | No | No |
+| Tokens | Yes | Yes | No | No | Yes | Yes |
 | Stop | At the next event | Refuses the next tools | At the next tool | At the next tool or model call | At once | At once |
 | Kill | Yes | Not with the shared Codex service | Yes | Not with the shared Antigravity server | No: one service runs all sessions | Yes |
 | Notchme writes to | `~/.claude/settings.json` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.gemini/config/hooks.json` | `~/.config/opencode/plugins/notchme/` | `~/.pi/agent/extensions/notchme/` |
 
 "In the terminal" means that the agent takes the answer only there. The panel then shows what the agent waits for, and a **Jump** button.
 
-- **Codex** runs new hooks only after you trust them. Start Codex and trust the Notchme hooks in the prompt, or run `/hooks`. The menu bar item and the panel show a reminder until you do. While a permission request waits in the panel, Codex shows no prompt in its terminal. **Jump** moves the prompt there. Codex does not tell Notchme about its plan prompt.
+- **Codex** runs new hooks only after you trust them. Start Codex and trust the Notchme hooks in the prompt, or run `/hooks`. The menu bar item and the panel show a reminder until you do. After an update that changes the hooks, you must trust them again. While a permission request or a question waits in the panel, Codex shows no prompt in its terminal. **Jump** moves the prompt there. When Codex reviews approvals automatically, Notchme does not hold them, except for MCP tools. Codex does not tell Notchme about its plan prompt.
 - **Gemini CLI** runs hooks only in folders that you trust. It sends no event when you press Esc, so the session stays "Working" until your next prompt.
 - **Antigravity CLI** sends no event for a permission prompt, so the panel cannot show that one waits: the session stays "Working". A session shows after its first prompt. Sessions on the shared server (`agy --server`) have no Jump and no Kill.
 - **OpenCode**: Notchme talks to the local OpenCode service. Sessions of `opencode serve` and `opencode --standalone` do not show. Jump needs the terminal plugin, which OpenCode loads by itself.
@@ -84,6 +90,16 @@ Hover over the notch or click it to open the panel. A new request opens the pane
 
 The images show sample sessions from the demo on [notchme.xyz](https://notchme.xyz).
 
+A request to change a file shows the removed and added text, if the agent sends it (OpenCode does not). Characters that are invisible or change the text direction show as codes, such as `\u{202E}`.
+
+While a permission request is open in the panel, these shortcuts work in every app. They are off while VoiceOver is on, because VoiceOver uses the same keys.
+
+| Shortcut | Answer |
+| --- | --- |
+| `⌃⌥A` | Allow |
+| `⌃⌥D` | Deny |
+| `⌃⌥L` | Always allow |
+
 | Icon | State |
 | --- | --- |
 | Amber `!` | Needs you |
@@ -91,6 +107,13 @@ The images show sample sessions from the demo on [notchme.xyz](https://notchme.x
 | Green check | Done |
 | Red cross | Failed |
 | Gray square | Stopped |
+
+## Activity and usage
+
+- **Activity**: the counts of files, lines and commands start when Notchme first sees the session. Antigravity CLI has no counts.
+- **Limits** show the percent used. A reading older than one hour shows as unknown.
+- **Tokens** are the total of today, cached tokens included. Cost shows only if the agent reports it.
+- Notchme reads the session files of your agents on this Mac for this. It makes no network request, reads no login data, and keeps the results in memory only.
 
 ## Jump, Stop and Kill
 
@@ -134,9 +157,9 @@ flowchart LR
   class You user
 ```
 
-- An agent calls `notch-hook` for each event. For a permission request, `notch-hook` waits for your answer.
+- An agent calls `notch-hook` for each event. For a permission request or a Codex question, `notch-hook` waits for your answer.
 - The socket is local, and only your macOS user can open it. OpenCodeClient connects only to a service on this Mac.
-- Only a click on the buttons of a request answers it.
+- Only you answer a request: with a click on its buttons, or with a shortcut while it is open.
 - If Notchme is not running, `notch-hook` prints nothing and the agents work as before.
 - To add an agent, add an Adapter, an icon, and its entries in `Config.agents` and `Config.installSpecs`.
 

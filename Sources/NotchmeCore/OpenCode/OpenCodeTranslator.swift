@@ -22,6 +22,7 @@ public struct OpenCodeTranslator: Sendable {
 
     private var sessions: [String: Info] = [:]
     private var tools: [String: String] = [:]       // session and call id -> tool name
+    private var inputs: [String: JSON] = [:]        // session and call id -> tool input
     private var prompts: [String: String] = [:]     // by session, until its turn starts
     private var texts: [String: String] = [:]       // last assistant text of the turn, by session
     private var open: [String: Open] = [:]          // by permission or form id
@@ -112,10 +113,14 @@ public struct OpenCodeTranslator: Sendable {
             tools[call] = data.first("name")
 
         case "session.tool.called":
+            inputs[call] = data["input"]
             return [.event(payload("PreToolUse", session, ["tool_name": tools[call].map(JSON.string), "tool_input": data["input"]]))]
 
         case "session.tool.success", "session.tool.failed":
-            return [.event(payload("PostToolUse", session, ["tool_name": tools.removeValue(forKey: call).map(JSON.string)]))]
+            let name = type == "session.tool.failed" ? "PostToolUseFailure" : "PostToolUse"
+            let fields = ["tool_name": tools.removeValue(forKey: call).map(JSON.string), "tool_input": inputs.removeValue(forKey: call)]
+
+            return [.event(payload(name, session, fields))]
 
         case "session.text.ended":
             texts[session] = data.first("text")
@@ -129,7 +134,9 @@ public struct OpenCodeTranslator: Sendable {
             var out = settleAll(of: session)
             let text = texts.removeValue(forKey: session)
 
-            if !isChild {
+            if isChild {
+                out.append(.event(payload("SubagentStop", session)))
+            } else {
                 running.remove(session)
                 out.append(.event(end(of: session, type, data, text)))
             }

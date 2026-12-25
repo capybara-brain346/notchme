@@ -1,7 +1,7 @@
 import SwiftUI
 import NotchmeCore
 
-/// Details under an open row: the pending request, or the progress and the result.
+/// Details under an open row: the pending request, or what the session did and its result.
 struct SessionDetail: View {
     let session: Session
     @ObservedObject var store: Store
@@ -28,6 +28,8 @@ struct SessionDetail: View {
             } else {
                 progress
             }
+
+            SessionUsageView(session: session.id)
         }
         .padding(EdgeInsets(top: 4, leading: Config.rowPadding, bottom: 11, trailing: Config.rowPadding))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -36,6 +38,8 @@ struct SessionDetail: View {
     @ViewBuilder private var progress: some View {
         let tasks = session.tasks.flatMap { $0.total > 0 ? $0 : nil }
         let result = session.result.flatMap { $0.isEmpty ? nil : $0 }
+
+        MetaLine(session: session)
 
         if let tasks {
             VStack(alignment: .leading, spacing: 4) {
@@ -46,8 +50,12 @@ struct SessionDetail: View {
                         Capsule().fill(Theme.blue).frame(width: bar.size.width * min(1, CGFloat(tasks.done) / CGFloat(tasks.total)))
                     }
                 }
+
+                TaskList(tasks: session.activity.tasks)
             }
         }
+
+        SubagentList(subagents: session.activity.subagents)
 
         if let result {
             ResultText(text: result).id(result)
@@ -60,6 +68,10 @@ struct SessionDetail: View {
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+        }
+
+        if !session.activity.timeline.isEmpty {
+            Timeline(items: session.activity.timeline)
         }
     }
 }

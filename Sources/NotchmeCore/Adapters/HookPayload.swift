@@ -7,7 +7,7 @@ enum HookPayload {
         "sessionstart": .sessionStart, "sessionend": .sessionEnd, "userpromptsubmit": .prompt,
         "pretooluse": .toolStart, "posttooluse": .toolEnd, "posttoolusefailure": .toolEnd,
         "stop": .turnEnd, "subagentstop": .turnEnd, "stopfailure": .error, "interrupt": .interrupted,
-        "permissionrequest": .permission,
+        "permissionrequest": .permission, "subagentstart": .subagentStart,
         "notification": .idle,
         // Gemini.
         "beforeagent": .prompt, "afteragent": .turnEnd, "beforetool": .toolStart, "aftertool": .toolEnd,
@@ -38,14 +38,24 @@ enum HookPayload {
         let p = msg.payload
         let tool = p.first("tool_name").map { toolNames[$0] ?? $0 }
         let input = p["tool_input"]
+        // For the card only: e.input stays as the agent sent it, for the reply.
+        let (changes, shown) = kind == .permission ? EditDiff.split(tool, input) : ([], input)
 
         var e = Event(
-            session: session, source: msg.source, kind: kind, tool: tool, detail: detail(kind, p, input), cwd: p.first("cwd"),
+            session: session, source: msg.source, kind: kind, tool: tool, detail: detail(kind, p, shown), cwd: p.first("cwd"),
             process: AgentProcess(pid: msg.pid, pidStart: msg.pid_start, tty: msg.tty, term: msg.term),
             input: input, tasks: tasks(tool, input),
             result: kind == .turnEnd ? p.first("last_assistant_message", "prompt_response") : nil
         )
         e.agent = p.first("agent_id")
+        e.changes = changes
+        e.agentType = p.first("agent_type")
+        e.model = p["model"]?.string ?? p["model"]?.first("display_name", "id")
+        e.response = p["tool_response"]
+        // Some tools report a failure in their response and still count as run.
+        e.failed = name(msg) == "posttoolusefailure" || e.response?["success"]?.bool == false
+            || e.response?["error"].map { $0 != .null } == true
+        e.cleared = kind == .sessionStart && p.first("source") == "clear"
 
         return e
     }
@@ -63,11 +73,15 @@ enum HookPayload {
         }
     }
 
+    /// The whole task list, from a tool that sends one. Codex names it "plan", and only its update_plan tool sends one.
+    static func todos(_ tool: String?, _ input: JSON?) -> [JSON]? {
+        input?["todos"]?.array ?? (tool == "update_plan" ? input?["plan"]?.array : nil)
+    }
+
     // MARK: Fields
 
     private static func tasks(_ tool: String?, _ input: JSON?) -> (done: Int, total: Int)? {
-        // Codex names its list "plan", and only its update_plan tool sends one.
-        guard let todos = input?["todos"]?.array ?? (tool == "update_plan" ? input?["plan"]?.array : nil) else { return nil }
+        guard let todos = todos(tool, input) else { return nil }
 
         return (todos.filter { $0["status"]?.string == "completed" }.count, todos.count)
     }
@@ -83,9 +97,12 @@ enum HookPayload {
         // Antigravity's keys. It sends no permission request, where one of them would hide the other fields.
         let antigravityKeys = kind == .permission ? [] : ["CommandLine", "Path"]
 
-        for key in ["command", "file_path", "filePath", "path", "pattern", "url", "query"] + antigravityKeys {
-            // The user approves what the card shows, so a permission request is never cut.
-            if let v = input?[key], let t = text(v) { return kind == .permission ? t : oneLine(t) }
+        for key in ["command", "file_path", "filePath", "notebook_path", "path", "pattern", "url", "query"] + antigravityKeys {
+            guard let v = input?[key], let t = text(v) else { continue }
+            guard kind == .permission else { return oneLine(t) }
+
+            // The user approves what the card shows: a permission request is never cut, and no field hides.
+            return [t, fields(input, except: key)].compactMap { $0 }.joined(separator: "\n\n")
         }
 
         // Nor may it hide what it asks for.
@@ -106,8 +123,10 @@ enum HookPayload {
     private static func text(_ v: JSON) -> String? {
         if let s = v.string, !s.isEmpty { return s }
 
-        let joined = v.array?.compactMap(\.string).joined(separator: " ") ?? ""
-        return joined.isEmpty ? nil : joined
+        // An array with another value in it is no argv: joining would drop that value.
+        let words = v.array ?? []
+        let joined = words.compactMap(\.string)
+        return joined.isEmpty || joined.count != words.count ? nil : joined.joined(separator: " ")
     }
 
     private static func oneLine(_ s: String) -> String {

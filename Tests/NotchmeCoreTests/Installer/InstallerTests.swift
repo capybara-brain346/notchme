@@ -43,7 +43,7 @@ struct InstallerTests {
     }
 
     @Test func claudeAddsTheTurnEndHooksAndDropsAnOldEntryOfOurs() throws {
-        let old = #"{"hooks":{"SubagentStart":[{"matcher":"","hooks":[{"type":"command","command":"/old/notch-hook --source claude"}]}]}}"#
+        let old = #"{"hooks":{"PreCompact":[{"matcher":"","hooks":[{"type":"command","command":"/old/notch-hook --source claude"}]}]}}"#
         let file = try make(".claude", file: "settings.json", text: old)
 
         #expect(Installer.installAll(home: home)["claude"] == .installed)
@@ -51,7 +51,7 @@ struct InstallerTests {
         let hooks = try #require(json(file)["hooks"] as? [String: Any])
         #expect(hooks["StopFailure"] != nil)
         #expect(hooks["Interrupt"] != nil)
-        #expect(hooks["SubagentStart"] == nil)
+        #expect(hooks["PreCompact"] == nil)
     }
 
     @Test func repairBringsBackARemovedHookAndKeepsTheUsersOwn() throws {
@@ -123,9 +123,12 @@ struct InstallerTests {
 
         #expect(Installer.installAll(home: home)["codex"] == .unchanged)
 
-        let records = hooks.keys.map { event in
+        // One record for each group of ours: PreToolUse has two.
+        let records = hooks.flatMap { event, groups in
             let name = event.replacing(#/([a-z])([A-Z])/#) { "\($0.1)_\($0.2)" }.lowercased()
-            return "[hooks.state.\"\(file.path):\(name):0:0\"]\ntrusted_hash = \"sha256:abc\"\n"
+            let ours = (groups as! [Any]).indices.filter { JSONHooks.isOurs((groups as! [Any])[$0]) }
+
+            return ours.map { "[hooks.state.\"\(file.path):\(name):\($0):0\"]\ntrusted_hash = \"sha256:abc\"\n" }
         }
         let config = file.deletingLastPathComponent().appendingPathComponent("config.toml")
         try records.joined(separator: "\n").write(to: config, atomically: true, encoding: .utf8)
@@ -134,6 +137,41 @@ struct InstallerTests {
 
         try records.dropLast().joined(separator: "\n").write(to: config, atomically: true, encoding: .utf8)
         #expect(!CodexTrust.isTrusted(home: home))
+    }
+
+    /// An install from before the question hook: its group stays at its position, and Codex must trust the new one.
+    @Test func codexUpgradeAddsTheQuestionGroupAndAsksForTrustAgain() throws {
+        let file = try make(".codex", file: "config.toml").deletingLastPathComponent().appendingPathComponent("hooks.json")
+        #expect(Installer.installAll(home: home)["codex"] == .installed)
+
+        var root = try json(file) as! [String: Any]
+        var hooks = root["hooks"] as! [String: Any]
+        let plain = (hooks["PreToolUse"] as! [NSDictionary])[0]
+        let user: NSDictionary = ["hooks": [["type": "command", "command": "echo user"]]]
+        hooks["PreToolUse"] = [plain, user]
+        root["hooks"] = hooks
+        try JSONSerialization.data(withJSONObject: root).write(to: file)
+
+        let config = file.deletingLastPathComponent().appendingPathComponent("config.toml")
+        let records = hooks.keys.map { event in
+            let name = event.replacing(#/([a-z])([A-Z])/#) { "\($0.1)_\($0.2)" }.lowercased()
+            return "[hooks.state.\"\(file.path):\(name):0:0\"]\ntrusted_hash = \"sha256:abc\"\n"
+        }
+        try records.joined(separator: "\n").write(to: config, atomically: true, encoding: .utf8)
+
+        #expect(Installer.installAll(home: home)["codex"] == .installed)
+
+        let groups = try #require((json(file)["hooks"] as? [String: [NSDictionary]])?["PreToolUse"])
+        #expect(Array(groups.prefix(2)) == [plain, user])
+        #expect(groups.count == 3 && groups.last?["matcher"] as? String == Config.codexQuestionTool)
+        let handler = (groups.last?["hooks"] as? [[String: Any]])?.first
+        #expect((handler?["command"] as? String)?.hasSuffix("--source codex --block") == true)
+        #expect(handler?["timeout"] as? Int == Config.blockingHookTimeout)
+        #expect(!CodexTrust.isTrusted(home: home))
+
+        #expect(Installer.installAll(home: home)["codex"] == .unchanged)
+        #expect(Installer.uninstallAll(home: home)["codex"] == .removed)
+        #expect((try json(file)["hooks"] as? [String: [NSDictionary]]) == ["PreToolUse": [user]])
     }
 
     @Test func geminiTimeoutsAreInMilliseconds() throws {

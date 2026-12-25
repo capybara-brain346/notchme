@@ -35,6 +35,7 @@ private struct Heading: View {
 /// Scrollable, selectable text in a black box: a command (monospaced) or a plan.
 private struct TextBox: View {
     let text: String
+    var styled: AttributedString? = nil     // the same text with colors
     let font: Font
     let maxHeight: CGFloat
     @LocalState private var overflows = false
@@ -60,7 +61,7 @@ private struct TextBox: View {
         let shape = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
 
         return CappedScroll(maxHeight: maxHeight) {
-            Text(text)
+            (styled.map { Text($0) } ?? Text(text))
                 .font(font)
                 .lineSpacing(Config.codeLineSpacing)
                 .textSelection(.enabled)
@@ -74,9 +75,48 @@ private struct TextBox: View {
     }
 }
 
+/// Said while the agent's own prompt waits for the card.
+private struct HeldPromptNote: View {
+    let request: PendingRequest
+
+    var body: some View {
+        if request.event.holdsPrompt, let name = Config.agent(request.event.source)?.name {
+            Text("\(name) shows no prompt in its terminal until you answer here. Jump moves the prompt there.")
+                .font(Theme.font(Config.smallFontSize))
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+/// The one-line text field of a card.
+private struct CardField: View {
+    let prompt: String
+    @Binding var text: String
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
+
+        TextField(prompt, text: $text)
+            .textFieldStyle(.plain)
+            .font(Theme.font(Config.bodyFontSize))
+            .padding(.horizontal, Config.contentInset)
+            .frame(height: Config.textFieldHeight)
+            .background(shape.fill(Theme.background))
+            .overlay(shape.strokeBorder(Theme.strongBorder))
+    }
+}
+
+/// An empty reason is no reason.
+private func deny(_ reason: String) -> Decision {
+    let text = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    return .deny(text.isEmpty ? nil : text)
+}
+
 private struct PermissionBody: View {
     let request: PendingRequest
     let store: Store
+    @LocalState private var reason = ""
 
     private var question: String {
         switch request.event.tool {
@@ -88,34 +128,48 @@ private struct PermissionBody: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Config.stackSpacing) {
-            Heading(text: question)
+            Heading(text: visibleText(question))
 
             if let d = request.event.detail {
-                TextBox(text: d, font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
+                TextBox(text: visibleText(d), font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
             }
 
-            if request.event.holdsPrompt, let name = Config.agent(request.event.source)?.name {
-                Text("\(name) shows no prompt in its terminal until you answer here. Jump moves the prompt there.")
-                    .font(Theme.font(Config.smallFontSize))
-                    .foregroundStyle(Theme.secondary)
+            if !request.event.changes.isEmpty {
+                let diff = diffText(request.event.changes)
+
+                TextBox(text: String(diff.characters), styled: diff, font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
+            }
+
+            HeldPromptNote(request: request)
+
+            if request.event.canAnswer {
+                CardField(prompt: "Reason if you deny (optional)", text: $reason)
             }
 
             RequestFooter(request: request, store: store) {
-                Button("Deny") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Deny") { store.decide(request.id, deny(reason)) }
+                    .buttonStyle(PanelButtonStyle(variant: .outline))
+                    .help(Config.denyShortcut.label)
 
                 if request.event.canAlwaysAllow {
-                    Button("Always allow") { store.decide(request.id, .alwaysAllow) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                    Button("Always allow") { store.decide(request.id, .alwaysAllow) }
+                        .buttonStyle(PanelButtonStyle(variant: .outline))
+                        .help(Config.alwaysAllowShortcut.label)
                 }
 
-                Button("Allow") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
+                Button("Allow") { store.decide(request.id, .allow) }
+                    .buttonStyle(PanelButtonStyle(variant: .primary))
+                    .help(Config.allowShortcut.label)
             }
         }
+        .modifier(PermissionHotKeys(request: request, store: store) { deny(reason) })
     }
 }
 
 private struct PlanBody: View {
     let request: PendingRequest
     let store: Store
+    @LocalState private var feedback = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Config.stackSpacing) {
@@ -125,8 +179,12 @@ private struct PlanBody: View {
                 TextBox(text: d, font: Theme.font(Config.bodyFontSize), maxHeight: Config.planMaxHeight)
             }
 
+            if request.event.canAnswer {
+                CardField(prompt: "Feedback if you keep planning (optional)", text: $feedback)
+            }
+
             RequestFooter(request: request, store: store) {
-                Button("Keep planning") { store.decide(request.id, .deny) }.buttonStyle(PanelButtonStyle(variant: .outline))
+                Button("Keep planning") { store.decide(request.id, deny(feedback)) }.buttonStyle(PanelButtonStyle(variant: .outline))
                 Button("Approve") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
         }
@@ -186,6 +244,8 @@ private struct QuestionBody: View {
                 options(q).disabled(!request.event.canAnswer)
             }
 
+            HeldPromptNote(request: request)
+
             RequestFooter(request: request, store: store) {
                 Button("Submit") {
                     store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
@@ -208,13 +268,7 @@ private struct QuestionBody: View {
                 OptionRow(title: "Other", detail: "Type your own answer", on: otherOn.contains(q.id), multi: q.multiSelect) { toggleOther(q) }
 
                 if otherOn.contains(q.id) {
-                    TextField("Your answer", text: Binding(get: { otherText[q.id] ?? "" }, set: { otherText[q.id] = $0 }))
-                        .textFieldStyle(.plain)
-                        .font(Theme.font(Config.bodyFontSize))
-                        .padding(.horizontal, Config.contentInset)
-                        .frame(height: Config.textFieldHeight)
-                        .background(RoundedRectangle(cornerRadius: Config.controlCornerRadius).fill(Theme.background))
-                        .overlay(RoundedRectangle(cornerRadius: Config.controlCornerRadius).strokeBorder(Theme.strongBorder))
+                    CardField(prompt: "Your answer", text: Binding(get: { otherText[q.id] ?? "" }, set: { otherText[q.id] = $0 }))
                 }
             }
         }
