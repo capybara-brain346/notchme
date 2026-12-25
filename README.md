@@ -28,8 +28,6 @@ Notchme is a free, open source (MIT) macOS app that shows the sessions of your c
 | See your limits and tokens | The usage lines below the sessions |
 | End a session that runs too long | Stop, then Kill if Stop has no effect |
 
-<img src="docs/readme/overview.png" alt="Six sample sessions below a Mac menu bar. The notch shows the count of sessions that need you, work, are done, failed or stopped" width="100%">
-
 ## Install
 
 Notchme needs macOS 14 or later and Apple Silicon. Install it with one command:
@@ -135,17 +133,6 @@ Hover over the notch or click it to open the panel. A new request opens the pane
 
 To move the panel, drag the three dots at its bottom to the top, left or right edge of the screen. You can also drag the notch or the strip. You can release anywhere: the panel goes to the nearest of the three edges. At a side edge, the strip is vertical and stays visible while the panel is open.
 
-<p>
-<img src="docs/readme/permissions.png" alt="A permission request that shows the command pnpm test, with the buttons Deny, Always allow and Allow" width="57%">
-<img src="docs/readme/questions.png" alt="A question with several options, two of them selected, and a Submit button" width="40%">
-</p>
-<p>
-<img src="docs/readme/plans.png" alt="A plan with three steps and the buttons Keep planning and Approve" width="40%">
-<img src="docs/readme/control.png" alt="A working session with its task progress and the button Stop" width="57%">
-</p>
-
-The images show sample sessions from the demo on [notchme.xyz](https://notchme.xyz).
-
 A request to change a file shows the removed and added text, if the agent sends it (OpenCode does not). Characters that are invisible or change the text direction show as codes, such as `\u{202E}`.
 
 While a permission request is open in the panel, these shortcuts work in every app. They are off while VoiceOver is on, because VoiceOver uses the same keys.
@@ -176,50 +163,6 @@ While a permission request is open in the panel, these shortcuts work in every a
 - **Stop** ends the turn, or refuses each next tool until the agent ends it. See [Agents](#agents) for how fast each agent stops.
 - **Kill** shows only if Stop had no effect after 10 seconds. It ends the process after you confirm.
 
-## Architecture
-
-```mermaid
-flowchart LR
-  Hooks["Claude Code, Codex,<br/>Gemini CLI, Antigravity CLI"]
-  Ext["Pi extension"]
-  Service["OpenCode service"]
-  Hook["notch-hook"]
-
-  subgraph App["Notchme.app"]
-    Socket["Socket"] --> Adapter["Adapter<br/>one per agent"]
-    Client["OpenCodeClient"] --> Adapter
-    Adapter --> Store["Store<br/>memory only"] --> Panel["Panel"]
-  end
-
-  You["You"]
-
-  Hooks -- "hook event, JSON on stdin" --> Hook
-  Ext -- "event, JSON on stdin" --> Hook
-  Hook -- "one JSON line" --> Socket
-  Service -- "event stream" --> Client
-  You -- "click" --> Panel
-  Panel -- "answer" --> Adapter
-  Socket -- "reply" --> Hook
-  Hook -- "decision on stdout" --> Hooks
-  Hook -- "decision on stdout" --> Ext
-  Client -- "HTTP reply" --> Service
-
-  classDef agent fill:#ffe8cc,stroke:#e8590c,color:#7a2e06
-  classDef app fill:#dbe4ff,stroke:#4263eb,color:#1c2a6b
-  classDef user fill:#d3f9d8,stroke:#2f9e44,color:#1b5e2b
-  class Hooks,Ext,Service,Hook agent
-  class Socket,Client,Adapter,Store,Panel app
-  class You user
-```
-
-- An agent calls `notch-hook` for each event. For a permission request or a Codex question, `notch-hook` waits for your answer.
-- The socket is local, and only your macOS user can open it. OpenCodeClient connects only to a service on this Mac.
-- Only you answer a request: with a click on its buttons, or with a shortcut while it is open.
-- If Notchme is not running, `notch-hook` prints nothing and the agents work as before.
-- To add an agent, add an Adapter, an icon, and its entries in `Config.agents` and `Config.installSpecs`.
-
-Notchme is ad-hoc signed and not notarized by Apple.
-
 ## Development
 
 You need the Swift toolchain (Command Line Tools). You do not need Xcode.
@@ -237,42 +180,6 @@ open dist/Notchme.app
 `swift test` does not cover the panel. To test it, open Notchme, start `claude --permission-mode default` in this repository and run `/test-notchme`. It triggers approvals, questions, plans, tasks and session states, tells you what to click, and checks the result. The steps are in `.claude/skills/test-notchme/SKILL.md`.
 
 To try OpenCode without a model, run `python3 scripts/fake-opencode.py <home>` with an empty folder as `<home>`. It plays each card type. Then start the app with `CFFIXED_USER_HOME=<home>`. `scripts/test-pi-extension.mjs` checks the Pi extension with a fake Pi.
-
-### Demo video
-
-`web/video/` holds the demo video, made with [Remotion](https://www.remotion.dev). It uses the panel parts of the landing page. All times are in beats of the music, in `web/video/config.ts`. Run these from `web/`:
-
-```sh
-pnpm video         # preview in Remotion Studio
-pnpm video:render  # write video/out/notchme-demo.mp4
-```
-
-## FAQ
-
-### Which agents does Notchme support?
-
-Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode 2.x and Pi. See [Agents](#agents) for what each one can do.
-
-### Does it work on a Mac without a notch?
-
-Yes. Notchme shows at the top center of the screen and opens the same way.
-
-### How do I uninstall it?
-
-Choose **Uninstall hooks** in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries and files from your agents, the theme skill included, and puts your Claude Code status line back.
-
-It keeps these. Delete them if you want:
-
-- `~/Library/Application Support/Notchme/`
-- `~/.config/notchme/`
-- `~/Library/Preferences/dev.notchme.app.plist`
-- each `*.notchme-backup` file next to your agent settings
-
-A settings file that Notchme created stays, with no Notchme entries.
-
-### Is it free?
-
-Yes. It is MIT licensed and needs no account.
 
 ## License
 
