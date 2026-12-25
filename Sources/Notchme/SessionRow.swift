@@ -15,7 +15,7 @@ struct SessionRow: View {
     private var repo: String? { session.title == nil ? nil : session.repo }
 
     var body: some View {
-        let card = RoundedRectangle(cornerRadius: Config.cardCornerRadius)
+        let card = RoundedRectangle(cornerRadius: Theme.cardCornerRadius)
 
         VStack(spacing: 0) {
             line
@@ -36,13 +36,13 @@ struct SessionRow: View {
 
     /// The row, which opens the card, and beside it the actions.
     private var line: some View {
-        HStack(spacing: Config.rowSpacing) {
+        HStack(spacing: Theme.rowSpacing) {
             row
 
             RowActions(session: session, name: name, store: store)
         }
         .padding(.trailing, Config.rowPadding)
-        .background(RoundedRectangle(cornerRadius: Config.rowCornerRadius).fill(hovered ? Theme.hover : .clear))
+        .background(RoundedRectangle(cornerRadius: Theme.rowCornerRadius).fill(hovered ? Theme.hover : .clear))
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
         .motion(hovered)
@@ -50,18 +50,18 @@ struct SessionRow: View {
 
     private var row: some View {
         Button(action: action) {
-            HStack(spacing: Config.rowSpacing) {
+            HStack(spacing: Theme.rowSpacing) {
                 AgentIcon(source: session.source, size: Config.rowIconSize)
 
                 Text(name)
-                    .font(Theme.font(Config.bodyFontSize, .medium))
+                    .font(Theme.font(Theme.bodyFontSize, .medium))
                     .lineLimit(1)
                     .padding(.leading, 2)
                     .layoutPriority(2)
 
                 // Takes the free space, so it also truncates first. The minimum keeps a squeezed name from being half a letter.
                 Text(repo ?? "")
-                    .font(Theme.font(Config.bodyFontSize))
+                    .font(Theme.font(Theme.bodyFontSize))
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                     .frame(minWidth: repo == nil ? 0 : Config.rowRepoMinWidth, maxWidth: .infinity, alignment: .leading)
@@ -71,7 +71,7 @@ struct SessionRow: View {
                 StatusBadge(state: session.state, size: Config.rowBadgeSize)
             }
             .padding(.leading, Config.rowPadding)
-            .frame(height: Config.rowHeight)
+            .frame(height: Theme.rowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -86,13 +86,13 @@ struct SessionRow: View {
         } else if session.isRunning, session.stopRequestedAt != nil {
             activity("Stopping…")
         } else if session.state == .failed, let result = session.result, !result.isEmpty {
-            activity(result, font: Theme.font(Config.smallFontSize), color: Theme.red, maxWidth: Config.rowErrorMaxWidth)
+            activity(result, font: Theme.font(Theme.smallFontSize), color: Theme.red, maxWidth: Config.rowErrorMaxWidth)
         } else if session.state == .working, let doing = session.nowDoing, !doing.isEmpty {
             activity(doing)
         }
     }
 
-    private func activity(_ text: String, font: Font = Theme.mono(Config.smallFontSize), color: Color = Theme.secondary,
+    private func activity(_ text: String, font: Font = Theme.mono(Theme.smallFontSize), color: Color = Theme.secondary,
                           maxWidth: CGFloat = Config.rowActivityMaxWidth) -> some View {
         CapWidth(maxWidth: maxWidth) {
             Text(text)
@@ -111,10 +111,10 @@ struct SessionRow: View {
         }
 
         return Text(label)
-            .font(Theme.font(Config.badgeFontSize, .medium))
+            .font(Theme.font(Theme.badgeFontSize, .medium))
             .padding(.horizontal, 8)
             .frame(height: 20)
-            .overlay(RoundedRectangle(cornerRadius: Config.requestBadgeCornerRadius).strokeBorder(Theme.strongBorder))
+            .overlay(RoundedRectangle(cornerRadius: Theme.requestBadgeCornerRadius).strokeBorder(Theme.strongBorder))
             .fixedSize()
     }
 
@@ -125,7 +125,7 @@ struct SessionRow: View {
                 .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2,
                                   zeroValueUnits: .show(length: 1))))
         }
-        .font(Theme.font(Config.smallFontSize).monospacedDigit())
+        .font(Theme.font(Theme.smallFontSize).monospacedDigit())
         .foregroundStyle(Theme.secondary)
         .contentTransition(.identity)
         .frame(minWidth: Config.rowAgeMinWidth, alignment: .trailing)

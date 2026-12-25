@@ -37,9 +37,9 @@ struct NotchGeometry {
 
     /// Width of the window: the expanded body, or the notch with its shoulders. At a side, the strip and the body beside it.
     var canvasWidth: CGFloat {
-        guard edge == .top else { return sideInset + Config.expandedWidth }
+        guard edge == .top else { return sideInset + Theme.expandedWidth }
 
-        return max(Config.expandedWidth, (notchWidth ?? 0) + 2 * Config.shoulderRadius)
+        return max(Theme.expandedWidth, (notchWidth ?? 0) + 2 * Config.shoulderRadius)
     }
 
     /// At a side: from the screen edge to the body, past the strip and the gaps around it.

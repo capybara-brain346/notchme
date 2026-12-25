@@ -35,7 +35,7 @@ struct UsageView: View {
 
         VStack(alignment: .leading, spacing: Config.usageLineSpacing) {
             ForEach(lines, id: \.agent.source) { line in
-                HStack(spacing: Config.rowSpacing) {
+                HStack(spacing: Theme.rowSpacing) {
                     AgentIcon(source: line.agent.source, size: Config.rowIconSize)
                     Text(line.text).lineLimit(1)
                 }
@@ -43,7 +43,7 @@ struct UsageView: View {
                 .accessibilityLabel("\(line.agent.name) usage: \(String(line.text.characters))")
             }
         }
-        .font(Theme.font(Config.smallFontSize))
+        .font(Theme.font(Theme.smallFontSize))
         .foregroundStyle(Theme.secondary)
         .padding(.horizontal, Config.rowPadding)
         .padding(.vertical, lines.isEmpty ? 0 : Config.expandedPadding)

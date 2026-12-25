@@ -9,7 +9,7 @@ struct SessionUsageView: View {
     var body: some View {
         if let parts = usage.snapshot.sessions[session]?.parts, !parts.isEmpty {
             Text(parts.joined(separator: " · "))
-                .font(Theme.font(Config.smallFontSize))
+                .font(Theme.font(Theme.smallFontSize))
                 .foregroundStyle(Theme.secondary)
         }
     }

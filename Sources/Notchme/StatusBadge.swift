@@ -20,7 +20,7 @@ struct StatusBadge: View {
                 path { $0.addEllipse(in: CGRect(x: 10.2, y: 15.5, width: 3.6, height: 3.6)) }.fill(Theme.background)
 
             case .working:
-                Spinner(size: size, lineWidth: line * scale)
+                Spinner(size: size, lineWidth: line * scale, color: state.color)
                     .allowsHitTesting(false)
 
             case .done:
@@ -78,9 +78,11 @@ struct AgentIcon: View {
     }
 
     var body: some View {
+        let tinted = Config.agent(source)?.tinted == true
+
         Group {
             if let image {
-                Image(nsImage: image).resizable()
+                Image(nsImage: image).renderingMode(tinted ? .template : .original).resizable().foregroundStyle(Theme.text)
             } else {
                 Image(systemName: "terminal").resizable().scaledToFit()
             }

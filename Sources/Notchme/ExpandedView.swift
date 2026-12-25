@@ -46,10 +46,10 @@ struct ExpandedView: View {
         VStack(spacing: 0) {
             if store.sessions.isEmpty {
                 Text("No agent sessions")
-                    .font(Theme.font(Config.bodyFontSize))
+                    .font(Theme.font(Theme.bodyFontSize))
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity)
-                    .frame(height: Config.rowHeight)
+                    .frame(height: Theme.rowHeight)
             } else {
                 // A card that goes away puts another button under the pointer: a double click must not press it.
                 // Compared here, not set in onChange, so the block applies in the same update as the change.
@@ -99,7 +99,7 @@ struct ExpandedView: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(notices, id: \.self) { notice in
                 Text(notice)
-                    .font(Theme.font(Config.smallFontSize))
+                    .font(Theme.font(Theme.smallFontSize))
                     .foregroundStyle(Theme.secondary)
                     .padding(.horizontal, Config.rowPadding)
                     .padding(.vertical, Config.expandedPadding)

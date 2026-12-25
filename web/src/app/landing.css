@@ -27,6 +27,23 @@
   }
 }
 
+/* The panel after the example prompt of the themes section. */
+.gruvbox {
+  --color-black: #282828;
+  --panel-raised: #32302f;
+  --panel-active: #3c3836;
+  --panel-hover: #504945;
+  --panel-border: #504945;
+  --panel-outline: #665c54;
+  --panel-text: #ebdbb2;
+  --panel-secondary: #bdae93;
+  --status-needs: #fabd2f;
+  --status-working: #83a598;
+  --status-done: #b8bb26;
+  --status-failed: #fb4934;
+  --status-stopped: #bdae93;
+}
+
 html {
   zoom: var(--page-scale);
   scroll-padding-top: var(--header);

@@ -4,6 +4,8 @@ const tagline = "A simpler way to interact with your agents on your Mac";
 const url = "https://notchme.xyz";
 const githubUrl = "https://github.com/capybara-brain346/notchme";
 
+const themePrompt = "make my Notchme look like Gruvbox";
+
 /** Every link, requirement and SEO value of the site. */
 export const siteConfig = {
   name: "Notchme",
@@ -28,8 +30,27 @@ export const siteConfig = {
   author: { name: "Piyush", url: "https://piyushc.com" },
   platform,
   requirements: `${platform} · Native Swift`,
+  themeLine: "Tell your Claude to restyle your Notchme.",
+  themeText:
+    "Ask for colors, fonts, corners or sizes in your own words. Claude changes one file, and the panel redraws at once.",
+  themePrompt,
   minimumOs: "macOS 14.0",
 } as const;
+
+/** What Notchme puts on the Mac. public/install.sh checks the same paths: change both together. */
+const installedFiles = [
+  { what: "The app (or in ~/Applications)", path: "/Applications/Notchme.app" },
+  { what: "notch-hook, its socket, your own status line", path: "~/Library/Application Support/Notchme/" },
+  { what: "Claude Code hooks and status line", path: "~/.claude/settings.json" },
+  { what: "Claude Code skill for themes", path: "~/.claude/skills/notchme-theme/SKILL.md" },
+  { what: "Codex hooks", path: "~/.codex/hooks.json" },
+  { what: "Gemini CLI hooks", path: "~/.gemini/settings.json" },
+  { what: "Antigravity CLI hooks", path: "~/.gemini/config/hooks.json" },
+  { what: "Pi extension", path: "~/.pi/agent/extensions/notchme/index.ts" },
+  { what: "Your choices in Notchme", path: "~/Library/Preferences/dev.notchme.app.plist" },
+  { what: "Your theme and its check result, if you make one", path: "~/.config/notchme/" },
+  { what: "A copy of each settings file from before the first change", path: "<file>.notchme-backup" },
+];
 
 /** Values of the privacy policy page. Change the date when the text of the policy changes. */
 export const privacyPolicy = {
@@ -50,8 +71,10 @@ export const postHogConfig = {
   defaults: "2026-08-30",
 } as const;
 
+type FaqEntry = { question: string; answer: string; files?: { what: string; path: string }[] };
+
 /** Rendered on the page and in the FAQPage structured data. Each answer must make sense on its own. */
-export const faq = [
+export const faq: FaqEntry[] = [
   {
     question: "What is Notchme?",
     answer:
@@ -85,8 +108,22 @@ export const faq = [
     answer: "Run the install command again. It replaces the app with the latest version and opens it.",
   },
   {
+    question: "What does the install put on my Mac?",
+    answer:
+      "The files below. Notchme writes agent files only for the agents on your Mac, and nothing for OpenCode. There is no login item, no background service and no sudo. At the end, the install command lists what it finds on your disk.",
+    files: installedFiles,
+  },
+  {
     question: "How do I uninstall Notchme?",
     answer:
-      "Choose Uninstall hooks in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries from your agent settings, and puts your Claude Code status line back.",
+      "Choose Uninstall hooks in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries and files from your agents, the theme skill included, and puts your Claude Code status line back. It keeps ~/Library/Application Support/Notchme/, ~/.config/notchme/, ~/Library/Preferences/dev.notchme.app.plist and the *.notchme-backup files. Delete them if you want.",
   },
-] as const;
+  {
+    question: "Can I change how Notchme looks?",
+    answer: `Yes. Start a new Claude Code session and ask, for example: "${themePrompt}". Claude changes the file ~/.config/notchme/theme.json: colors, fonts and sizes. The panel redraws at once. A theme changes style only, not layout. Delete the file to get the default look.`,
+  },
+];
+
+/** The full answer as plain text, for the structured data and llms.txt. */
+export const answerText = ({ answer, files = [] }: FaqEntry) =>
+  [answer, ...files.map(({ what, path }) => `- ${what}: ${path}`)].join("\n");

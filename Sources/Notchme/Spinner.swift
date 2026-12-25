@@ -5,11 +5,15 @@ import NotchmeCore
 struct Spinner: NSViewRepresentable {
     let size: CGFloat
     let lineWidth: CGFloat
+    let color: Color             // an input, so that a theme change reaches updateNSView
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> SpinnerView { SpinnerView(size: size, lineWidth: lineWidth) }
 
-    func updateNSView(_ view: SpinnerView, context: Context) { view.spins = !reduceMotion }
+    func updateNSView(_ view: SpinnerView, context: Context) {
+        view.color = NSColor(color)
+        view.spins = !reduceMotion
+    }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: SpinnerView, context: Context) -> CGSize? {
         CGSize(width: size, height: size)
@@ -19,6 +23,19 @@ struct Spinner: NSViewRepresentable {
 final class SpinnerView: NSView {
     var spins = false {
         didSet { if spins != oldValue { animate() } }
+    }
+
+    /// Only the stroke changes: the animation goes on.
+    var color = NSColor.clear {
+        didSet {
+            guard color != oldValue else { return }
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            track.strokeColor = color.withAlphaComponent(0.3).cgColor
+            arc.strokeColor = color.cgColor
+            CATransaction.commit()
+        }
     }
 
     private let track = CAShapeLayer()
@@ -35,11 +52,10 @@ final class SpinnerView: NSView {
         circle.addArc(center: center, radius: radius, startAngle: 0, endAngle: 2 * .pi, clockwise: false)
         part.addArc(center: center, radius: radius, startAngle: .pi / 2, endAngle: .pi, clockwise: true)
 
-        for (shape, path, alpha) in [(track, circle, 0.3), (arc, part, 1.0)] {
+        for (shape, path) in [(track, circle), (arc, part)] {
             shape.frame = bounds
             shape.path = path
             shape.fillColor = nil
-            shape.strokeColor = NSColor(Theme.blue).withAlphaComponent(alpha).cgColor
             shape.lineWidth = lineWidth
             shape.lineCap = .round
             layer?.addSublayer(shape)

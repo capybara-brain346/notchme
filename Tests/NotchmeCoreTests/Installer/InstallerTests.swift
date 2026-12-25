@@ -54,6 +54,33 @@ struct InstallerTests {
         #expect(hooks["PreCompact"] == nil)
     }
 
+    @Test func theThemeSkillFollowsTheHooksAndTheThemeFileStays() throws {
+        _ = try make(".claude", file: "settings.json", text: "{}")
+        let theme = try make(".config/notchme", file: "theme.json", text: "{}")
+        let skill = home.appendingPathComponent(Config.themeSkillPath)
+        let atStart = Installer.installAll(home: home)
+
+        #expect(try String(contentsOf: skill, encoding: .utf8) == ThemeSkill.text)
+        #expect(Installer.installAll(home: home)["claude"] == .unchanged)
+
+        try FileManager.default.removeItem(at: skill)
+        #expect(Installer.repair(atStart, home: home)["claude"] == .installed)
+        #expect(FileManager.default.fileExists(atPath: skill.path))
+
+        #expect(Installer.uninstallAll(home: home)["claude"] == .removed)
+        #expect(!FileManager.default.fileExists(atPath: skill.deletingLastPathComponent().path))
+        #expect(FileManager.default.fileExists(atPath: theme.path))
+    }
+
+    @Test func aSkillOfTheUserStaysAndDoesNotFailTheHooks() throws {
+        _ = try make(".claude", file: "settings.json", text: "{}")
+        let skill = try make(".claude/skills/notchme-theme", file: "SKILL.md", text: "mine")
+
+        #expect(Installer.installAll(home: home)["claude"] == .installed)
+        #expect(Installer.uninstallAll(home: home)["claude"] == .removed)
+        #expect(try String(contentsOf: skill, encoding: .utf8) == "mine")
+    }
+
     @Test func repairBringsBackARemovedHookAndKeepsTheUsersOwn() throws {
         let file = try make(".claude", file: "settings.json", text: "{}")
         let atStart = Installer.installAll(home: home)

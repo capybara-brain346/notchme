@@ -34,7 +34,7 @@ struct PanelRoot: View {
                 if let selected = ui.selected, !ids.contains(selected) { ui.selected = nil }
             }
             .foregroundStyle(Theme.text)
-            .environment(\.colorScheme, .dark)
+            .environment(\.colorScheme, Theme.colorScheme)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
     }
 
@@ -61,7 +61,7 @@ struct PanelRoot: View {
             let radius = ui.expanded ? 0 : Config.collapsedCornerRadius
 
             UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius)
-                .fill(Theme.background)
+                .fill(Theme.notch)
                 .frame(width: width, height: geometry.menuBarHeight)
                 .contentShape(Rectangle())
                 .onHover { ui.setHover(.notch, $0) }
@@ -119,7 +119,7 @@ struct PanelRoot: View {
         let sideWidth = ui.expanded ? width : Config.stripGap + Config.stripHeight
 
         switch geometry.edge {
-        case .top: return abs(x - width / 2) <= (ui.expanded ? Config.expandedWidth : stripSize.width) / 2
+        case .top: return abs(x - width / 2) <= (ui.expanded ? Theme.expandedWidth : stripSize.width) / 2
         case .left: return x <= sideWidth
         case .right: return width - x <= sideWidth
         }
@@ -147,7 +147,7 @@ struct PanelRoot: View {
 
         return ExpandedView(store: store, ui: ui)
             .environmentObject(ui)
-            .frame(width: Config.expandedWidth)
+            .frame(width: Theme.expandedWidth)
             .transition(.modifier(active: Grow(progress: 0, neck: neck, edge: edge),
                                   identity: Grow(progress: 1, neck: neck, edge: edge)))
     }
@@ -164,7 +164,7 @@ private struct Grow: ViewModifier {
         content
             .opacity(progress)
             .background(Theme.background)
-            .clipShape(GrowShape(progress: progress, neck: neck, edge: edge))
+            .clipShape(GrowShape(progress: progress, neck: neck, edge: edge, radius: Theme.expandedCornerRadius))
             // A closing body takes no click and no hover.
             .allowsHitTesting(progress == 1)
     }
@@ -176,6 +176,7 @@ private struct GrowShape: Shape {
     var progress: CGFloat
     let neck: CGFloat
     let edge: DockEdge
+    let radius: CGFloat
 
     var animatableData: CGFloat {
         get { progress }
@@ -191,17 +192,16 @@ private struct GrowShape: Shape {
             let size = CGSize(width: r.width * p, height: start + (r.height - start) * p)
             let origin = CGPoint(x: edge == .left ? r.minX : r.maxX - size.width, y: r.midY - size.height / 2)
 
-            return RoundedRectangle(cornerRadius: Config.expandedCornerRadius).path(in: CGRect(origin: origin, size: size))
+            return RoundedRectangle(cornerRadius: radius).path(in: CGRect(origin: origin, size: size))
         }
 
         let width = neck + (r.width - neck) * p
         let rect = CGRect(x: r.midX - width / 2, y: r.minY, width: width, height: r.height * p)
         // Square at the start, where the top corners meet the shoulders.
-        let top = Config.expandedCornerRadius * p
-        let bottom = Config.expandedCornerRadius
+        let top = radius * p
 
-        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
-                                      bottomTrailingRadius: bottom, topTrailingRadius: top).path(in: rect)
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: radius,
+                                      bottomTrailingRadius: radius, topTrailingRadius: top).path(in: rect)
     }
 }
 

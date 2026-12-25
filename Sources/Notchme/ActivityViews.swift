@@ -10,7 +10,7 @@ struct MetaLine: View {
 
         if !parts.isEmpty {
             Text(parts.map(\.shown).dropFirst().reduce(parts[0].shown) { $0 + AttributedString(" · ") + $1 })
-                .font(Theme.font(Config.smallFontSize))
+                .font(Theme.font(Theme.smallFontSize))
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -51,7 +51,7 @@ struct TaskList: View {
     var body: some View {
         ForEach(Array(tasks.enumerated()), id: \.offset) { _, task in
             Text(task.text)
-                .font(Theme.font(Config.smallFontSize))
+                .font(Theme.font(Theme.smallFontSize))
                 .strikethrough(task.isDone)
                 .foregroundStyle(task.status == "in_progress" ? Theme.text : Theme.secondary)
                 .lineLimit(Config.taskLineLimit)
@@ -73,7 +73,7 @@ struct SubagentList: View {
     }
 
     private func row(_ agent: Subagent) -> some View {
-        HStack(spacing: Config.rowSpacing) {
+        HStack(spacing: Theme.rowSpacing) {
             Text(agent.type ?? "Subagent")
                 .foregroundStyle(agent.endedAt == nil ? Theme.text : Theme.secondary)
                 .fixedSize()
@@ -93,7 +93,7 @@ struct SubagentList: View {
             .monospacedDigit()
             .fixedSize()
         }
-        .font(Theme.font(Config.smallFontSize))
+        .font(Theme.font(Theme.smallFontSize))
         .accessibilityElement(children: .combine)
     }
 }
@@ -109,7 +109,7 @@ struct Timeline: View {
             // As "Show more": the spring starts here to reach the black around the card too.
             Button(shown ? "Hide activity" : "Show activity") { withAnimation(Theme.spring(reduceMotion)) { shown.toggle() } }
                 .buttonStyle(.plain)
-                .font(Theme.font(Config.bodyFontSize, .medium))
+                .font(Theme.font(Theme.bodyFontSize, .medium))
                 .foregroundStyle(Theme.secondary)
 
             if shown {
@@ -119,7 +119,7 @@ struct Timeline: View {
     }
 
     private func row(_ item: ActivityItem) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Config.rowSpacing) {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.rowSpacing) {
             Text(item.at, format: .dateTime.hour().minute().second())
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()
@@ -130,7 +130,7 @@ struct Timeline: View {
                 .lineLimit(1)
                 .padding(.leading, item.bySubagent ? Config.rowPadding : 0)
         }
-        .font(Theme.font(Config.smallFontSize))
+        .font(Theme.font(Theme.smallFontSize))
         .accessibilityElement(children: .combine)
         .accessibilityHint(item.bySubagent ? "By a subagent" : "")
     }

@@ -6,7 +6,7 @@ struct PanelButtonStyle: ButtonStyle {
     enum Variant { case primary, outline, icon }
 
     let variant: Variant
-    var tint = Theme.text            // label color of an outline or a hovered icon button
+    var tint: Color?                 // label color of an outline or a hovered icon button; nil is the text color
 
     func makeBody(configuration: Configuration) -> some View {
         Look(configuration: configuration, style: self)
@@ -24,8 +24,8 @@ struct PanelButtonStyle: ButtonStyle {
         private var foreground: Color {
             switch style.variant {
             case .primary: Theme.card
-            case .outline: style.tint
-            case .icon: lit || style.tint != Theme.text ? style.tint : Theme.secondary
+            case .outline: style.tint ?? Theme.text
+            case .icon: style.tint ?? (lit ? Theme.text : Theme.secondary)
             }
         }
 
@@ -39,11 +39,11 @@ struct PanelButtonStyle: ButtonStyle {
         private var stroke: Color { style.variant == .outline ? Theme.strongBorder : .clear }
 
         var body: some View {
-            let shape = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
+            let shape = RoundedRectangle(cornerRadius: Theme.controlCornerRadius)
             let icon = style.variant == .icon
 
             configuration.label
-                .font(Theme.font(Config.bodyFontSize, .medium))
+                .font(Theme.font(Theme.bodyFontSize, .medium))
                 .lineLimit(1)
                 .foregroundStyle(foreground)
                 .padding(.horizontal, icon ? 0 : Config.contentInset)
@@ -89,7 +89,7 @@ struct RowActions: View {
         }
     }
 
-    private func button(_ label: String, _ symbol: String, tint: Color = Theme.text, action: @escaping () -> Void) -> some View {
+    private func button(_ label: String, _ symbol: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: Config.rowActionIconSize, weight: .medium))
         }
@@ -109,7 +109,7 @@ struct RequestFooter<Answers: View>: View {
             if request.event.canAnswer {
                 answers
             } else {
-                Text("Answer in the terminal").font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary)
+                Text("Answer in the terminal").font(Theme.font(Theme.smallFontSize)).foregroundStyle(Theme.secondary)
 
                 Spacer(minLength: 0)
             }

@@ -67,7 +67,17 @@ public enum Installer {
                     // Mostly no file is there, and the menu must still show "removed" after an uninstall.
                     try ManagedFile.apply("", to: url, install: false) || !install
                 }
-                if spec.source == "claude" { changed = try StatusLine.apply(to: url, home: home, install: install) || changed }
+                if spec.source == "claude" {
+                    changed = try StatusLine.apply(to: url, home: home, install: install) || changed
+
+                    // The hooks are in place: a skill that fails must not show Claude Code as failed.
+                    do {
+                        let skill = home.appendingPathComponent(Config.themeSkillPath)
+                        changed = try ManagedFile.apply(ThemeSkill.text, to: skill, install: install) || changed
+                    } catch {
+                        NSLog("Notchme: cannot change the theme skill: \(error)")
+                    }
+                }
                 results[spec.source] = changed ? (install ? .installed : .removed) : .unchanged
             } catch let error as InstallError {
                 results[spec.source] = .failed(error.message)

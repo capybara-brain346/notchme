@@ -45,13 +45,13 @@
   --color-tint-yellow: #fdeec2;
   --color-tint-green: #d9f3e6;
   --color-tint-red: #ffe1da;
-  --color-panel-raised: #0a0a0a;
-  --color-panel-active: #141414;
-  --color-panel-hover: #1f1f1f;
-  --color-panel-border: #262626;
-  --color-panel-outline: #333333;
-  --color-panel-text: #ededed;
-  --color-panel-secondary: #a1a1a1;
+  --color-panel-raised: var(--panel-raised);
+  --color-panel-active: var(--panel-active);
+  --color-panel-hover: var(--panel-hover);
+  --color-panel-border: var(--panel-border);
+  --color-panel-outline: var(--panel-outline);
+  --color-panel-text: var(--panel-text);
+  --color-panel-secondary: var(--panel-secondary);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -80,6 +80,13 @@
 }
 
 :root {
+  --panel-raised: #0a0a0a;
+  --panel-active: #141414;
+  --panel-hover: #1f1f1f;
+  --panel-border: #262626;
+  --panel-outline: #333333;
+  --panel-text: #ededed;
+  --panel-secondary: #a1a1a1;
   --background: #fbfbfd;
   --foreground: #0d1017;
   --card: oklch(1 0 0);

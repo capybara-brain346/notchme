@@ -7,8 +7,9 @@ import { Header } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
 import { Install } from "@/components/landing/install";
 import { Privacy } from "@/components/landing/privacy";
+import { Themes } from "@/components/landing/themes";
 import { Notch } from "@/components/notch/notch";
-import { faq, siteConfig } from "@/config/site";
+import { answerText, faq, siteConfig } from "@/config/site";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -34,10 +35,10 @@ const jsonLd = {
     },
     {
       "@type": "FAQPage",
-      mainEntity: faq.map(({ question, answer }) => ({
+      mainEntity: faq.map((entry) => ({
         "@type": "Question",
-        name: question,
-        acceptedAnswer: { "@type": "Answer", text: answer },
+        name: entry.question,
+        acceptedAnswer: { "@type": "Answer", text: answerText(entry) },
       })),
     },
   ],
@@ -58,6 +59,7 @@ export default function Home() {
       <div className="relative mx-auto max-w-6xl border-x">
         <main>
           <Hero />
+          <Themes />
           <Fleet />
           <Answers />
           <Privacy />

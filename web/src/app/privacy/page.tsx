@@ -76,12 +76,13 @@ const sections: { title: string; body: ReactNode }[] = [
           </li>
           <li>
             <strong>Agent settings.</strong> The App adds its hooks to the settings of your agents. Before it first
-            changes an existing settings file, it saves a backup copy next to that file.
+            changes an existing settings file, it saves a backup copy next to that file. It also adds a skill to Claude
+            Code, which tells Claude how to change the theme of the App.
           </li>
           <li>
             <strong>App files.</strong> The App keeps notch-hook (the program that your agents call), a local socket,
-            your preferences and a copy of your original Claude Code status line setting in your macOS user account. It
-            can write technical errors to the macOS system log.
+            your preferences, a copy of your original Claude Code status line setting and, if you make one, your theme
+            file in your macOS user account. It can write technical errors to the macOS system log.
           </li>
         </ul>
         <p>

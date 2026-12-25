@@ -28,7 +28,7 @@ private struct Heading: View {
     let text: String
 
     var body: some View {
-        Text(text).font(Theme.font(Config.bodyFontSize, .medium)).frame(minHeight: 18)
+        Text(text).font(Theme.font(Theme.bodyFontSize, .medium)).frame(minHeight: 18)
     }
 }
 
@@ -51,14 +51,14 @@ private struct TextBox: View {
             // macOS hides scrollers until you scroll, so a cut text would look complete.
             if overflows {
                 Text(lines > 1 ? "Scroll to see all \(lines) lines" : "Scroll to see it all")
-                    .font(Theme.font(Config.smallFontSize))
+                    .font(Theme.font(Theme.smallFontSize))
                     .foregroundStyle(Theme.secondary)
             }
         }
     }
 
     private var box: some View {
-        let shape = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
+        let shape = RoundedRectangle(cornerRadius: Theme.controlCornerRadius)
 
         return CappedScroll(maxHeight: maxHeight) {
             (styled.map { Text($0) } ?? Text(text))
@@ -82,7 +82,7 @@ private struct HeldPromptNote: View {
     var body: some View {
         if request.event.holdsPrompt, let name = Config.agent(request.event.source)?.name {
             Text("\(name) shows no prompt in its terminal until you answer here. Clear the session to answer there.")
-                .font(Theme.font(Config.smallFontSize))
+                .font(Theme.font(Theme.smallFontSize))
                 .foregroundStyle(Theme.secondary)
         }
     }
@@ -94,11 +94,11 @@ private struct CardField: View {
     @Binding var text: String
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
+        let shape = RoundedRectangle(cornerRadius: Theme.controlCornerRadius)
 
         TextField(prompt, text: $text)
             .textFieldStyle(.plain)
-            .font(Theme.font(Config.bodyFontSize))
+            .font(Theme.font(Theme.bodyFontSize))
             .padding(.horizontal, Config.contentInset)
             .frame(height: Config.textFieldHeight)
             .background(shape.fill(Theme.background))
@@ -127,17 +127,17 @@ private struct PermissionBody: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Config.stackSpacing) {
+        VStack(alignment: .leading, spacing: Theme.stackSpacing) {
             Heading(text: visibleText(question))
 
             if let d = request.event.detail {
-                TextBox(text: visibleText(d), font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
+                TextBox(text: visibleText(d), font: Theme.mono(Theme.smallFontSize), maxHeight: Config.codeMaxHeight)
             }
 
             if !request.event.changes.isEmpty {
                 let diff = diffText(request.event.changes)
 
-                TextBox(text: String(diff.characters), styled: diff, font: Theme.mono(Config.smallFontSize), maxHeight: Config.codeMaxHeight)
+                TextBox(text: String(diff.characters), styled: diff, font: Theme.mono(Theme.smallFontSize), maxHeight: Config.codeMaxHeight)
             }
 
             HeldPromptNote(request: request)
@@ -172,11 +172,11 @@ private struct PlanBody: View {
     @LocalState private var feedback = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Config.stackSpacing) {
+        VStack(alignment: .leading, spacing: Theme.stackSpacing) {
             Heading(text: "Approve this plan?")
 
             if let d = request.event.detail {
-                TextBox(text: d, font: Theme.font(Config.bodyFontSize), maxHeight: Config.planMaxHeight)
+                TextBox(text: d, font: Theme.font(Theme.bodyFontSize), maxHeight: Config.planMaxHeight)
             }
 
             if request.event.canAnswer {
@@ -233,10 +233,10 @@ private struct QuestionBody: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Config.stackSpacing) {
+        VStack(alignment: .leading, spacing: Theme.stackSpacing) {
             ForEach(questions, id: \.id) { q in
                 VStack(alignment: .leading, spacing: 2) {
-                    if let h = q.header { Text(h).font(Theme.font(Config.smallFontSize, .medium)).foregroundStyle(Theme.secondary) }
+                    if let h = q.header { Text(h).font(Theme.font(Theme.smallFontSize, .medium)).foregroundStyle(Theme.secondary) }
                     Heading(text: q.text)
                 }
 
@@ -284,17 +284,17 @@ private struct OptionRow: View {
     @LocalState private var hovered = false
 
     var body: some View {
-        let card = RoundedRectangle(cornerRadius: Config.controlCornerRadius)
+        let card = RoundedRectangle(cornerRadius: Theme.controlCornerRadius)
 
         Button(action: action) {
             HStack(spacing: 10) {
                 mark.frame(width: Config.radioSize, height: Config.radioSize)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(Theme.font(Config.bodyFontSize, .medium)).frame(minHeight: 18)
+                    Text(title).font(Theme.font(Theme.bodyFontSize, .medium)).frame(minHeight: 18)
 
                     if let d = detail {
-                        Text(d).font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary).frame(minHeight: 16)
+                        Text(d).font(Theme.font(Theme.smallFontSize)).foregroundStyle(Theme.secondary).frame(minHeight: 16)
                     }
                 }
 

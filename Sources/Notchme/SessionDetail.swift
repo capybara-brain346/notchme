@@ -9,19 +9,19 @@ struct SessionDetail: View {
     private var requests: [PendingRequest] { store.requests.filter { $0.event.session == session.id } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Config.stackSpacing) {
+        VStack(alignment: .leading, spacing: Theme.stackSpacing) {
             if let request = requests.first {
                 // With no repository the row does not tell where the request comes from.
                 if session.repo == nil, let cwd = session.cwd {
                     Text(cwd)
-                        .font(Theme.font(Config.smallFontSize))
+                        .font(Theme.font(Theme.smallFontSize))
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
 
                 if requests.count > 1 {
-                    Text("1 of \(requests.count)").font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary)
+                    Text("1 of \(requests.count)").font(Theme.font(Theme.smallFontSize)).foregroundStyle(Theme.secondary)
                 }
 
                 RequestBody(request: request, store: store).id(request.id)
@@ -43,7 +43,7 @@ struct SessionDetail: View {
 
         if let tasks {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(tasks.done) / \(tasks.total) tasks").font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary)
+                Text("\(tasks.done) / \(tasks.total) tasks").font(Theme.font(Theme.smallFontSize)).foregroundStyle(Theme.secondary)
 
                 Capsule().fill(Theme.border).frame(height: 3).overlay(alignment: .leading) {
                     GeometryReader { bar in
@@ -64,7 +64,7 @@ struct SessionDetail: View {
         // An open card is never empty.
         if tasks == nil, result == nil {
             Text([session.nowDoing, session.cwd].compactMap { $0 }.first { !$0.isEmpty } ?? "No details yet")
-                .font(Theme.font(Config.smallFontSize))
+                .font(Theme.font(Theme.smallFontSize))
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -99,7 +99,7 @@ private struct ResultText: View {
                 // The state is local, so the spring starts here to reach the black around the card too.
                 Button(showAll ? "Show less" : "Show more") { withAnimation(Theme.spring(reduceMotion)) { showAll.toggle() } }
                     .buttonStyle(.plain)
-                    .font(Theme.font(Config.bodyFontSize, .medium))
+                    .font(Theme.font(Theme.bodyFontSize, .medium))
                     .foregroundStyle(Theme.secondary)
             }
         }
@@ -108,7 +108,7 @@ private struct ResultText: View {
 
     private var message: some View {
         Text(text)
-            .font(Theme.font(Config.bodyFontSize))
+            .font(Theme.font(Theme.bodyFontSize))
             .lineSpacing(Config.messageLineSpacing)
             .foregroundStyle(Theme.message)
     }

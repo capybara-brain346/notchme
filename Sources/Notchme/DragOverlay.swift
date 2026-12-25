@@ -42,7 +42,7 @@ final class DragOverlay {
         if let zone = model.zones[edge] { model.chip = CGPoint(x: zone.midX, y: zone.midY) }
         model.dropping = true
 
-        try? await Task.sleep(for: .seconds(Config.springDuration))
+        try? await Task.sleep(for: .seconds(Theme.springDuration))
         window.orderOut(nil)
 
         return edge

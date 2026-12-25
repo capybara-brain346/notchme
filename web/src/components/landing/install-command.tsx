@@ -6,16 +6,17 @@ import posthog from "posthog-js";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
-/** The only way to install the app: the command and a copy button. */
-export function InstallCommand({ className }: { className?: string }) {
+/** A line to copy, with its button: the install command, or a `prompt` for an agent. */
+export function InstallCommand({ className, prompt }: { className?: string; prompt?: string }) {
+  const text = prompt ?? siteConfig.installCommand;
   const [copied, setCopied] = useState(false);
   const Icon = copied ? CheckIcon : CopyIcon;
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(siteConfig.installCommand);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
-      posthog.capture("install_command_copied");
+      if (!prompt) posthog.capture("install_command_copied");
     } catch {
       // The browser refused: the visitor can still select the text.
       setCopied(false);
@@ -30,10 +31,12 @@ export function InstallCommand({ className }: { className?: string }) {
       )}
     >
       <code className="min-w-0 flex-1 font-mono text-[15px] leading-6 break-words max-sm:text-xs">
-        <span aria-hidden className="text-muted-foreground select-none">
-          ${" "}
-        </span>
-        {siteConfig.installCommand}
+        {!prompt && (
+          <span aria-hidden className="text-muted-foreground select-none">
+            ${" "}
+          </span>
+        )}
+        {text}
       </code>
       <button
         type="button"

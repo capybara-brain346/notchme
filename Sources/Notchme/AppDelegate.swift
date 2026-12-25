@@ -4,6 +4,7 @@ import NotchmeCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store = Store()
+    private let theme = ThemeWatcher()
     private lazy var intake = HookIntake(store: store)
     private lazy var openCode = OpenCodeClient(intake: intake)
     private lazy var panel = PanelController(store: store) { [weak self] in self?.notices() ?? [] }
@@ -34,6 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.repair()
             }
         }
+        // Before the Panel shows: it must not show the default look first.
+        theme.onApply = { [weak self] in self?.panel.place() }
+        theme.start()
         panel.show()
     }
 
@@ -81,6 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if installResults["pi"]?.isInstalled == true, UserDefaults.standard.object(forKey: Config.piGateKey) == nil {
             notices.append(Config.piApprovalsNotice)
         }
+
+        if theme.hasError { notices.append(Config.themeErrorNotice) }
 
         return notices
     }

@@ -315,15 +315,16 @@ public enum Config {
         public let name: String            // shown on cards
         public let processNames: [String]  // notch-hook walks up to these; empty when the sender gives --pid
         public let icon: String            // SVG text
+        public var tinted = false          // an almost white mark: drawn in the text color of the theme
     }
 
     /// Every agent the app supports. Adapter and Installer entries are keyed by `source`.
     public static let agents: [Agent] = [
         Agent(source: "claude", name: "Claude Code", processNames: ["claude"], icon: AgentIcons.claude),
-        Agent(source: "codex", name: "Codex", processNames: ["codex"], icon: AgentIcons.openai),
+        Agent(source: "codex", name: "Codex", processNames: ["codex"], icon: AgentIcons.openai, tinted: true),
         Agent(source: "gemini", name: "Gemini CLI", processNames: ["gemini", "gemini.js", "gemini-cli"], icon: AgentIcons.gemini),
         Agent(source: "antigravity", name: "Antigravity CLI", processNames: ["agy"], icon: AgentIcons.antigravity),
-        Agent(source: "opencode", name: "OpenCode", processNames: [], icon: AgentIcons.opencode),
+        Agent(source: "opencode", name: "OpenCode", processNames: [], icon: AgentIcons.opencode, tinted: true),
         Agent(source: "pi", name: "Pi", processNames: [], icon: AgentIcons.pi),
     ]
 

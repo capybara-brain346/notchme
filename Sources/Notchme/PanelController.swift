@@ -81,7 +81,8 @@ final class PanelController {
         }
     }
 
-    private func place() {
+    /// Also after a theme change: the width of the window follows the body.
+    func place() {
         let size = CGSize(width: ui.geometry.canvasWidth, height: Config.expandedMaxHeight)
 
         panel.setFrame(NSRect(origin: ui.geometry.origin(for: size), size: size), display: true)

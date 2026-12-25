@@ -20,7 +20,7 @@ struct StripView: View {
                     StatusBadge(state: item.state, size: Config.stripBadgeSize)
 
                     Text("\(item.count)")
-                        .font(Theme.font(Config.countFontSize, .semibold).monospacedDigit())
+                        .font(Theme.font(Theme.countFontSize, .semibold).monospacedDigit())
                         .foregroundStyle(Theme.text)
                 }
             }

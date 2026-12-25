@@ -11,7 +11,7 @@
 </p>
 <p>A notch control panel for Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode and Pi. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
 <p><a href="https://notchme.xyz">notchme.xyz</a> has a live demo of the notch that you can try in your browser.</p>
-<p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="https://notchme.xyz/privacy">Privacy policy</a> · <a href="LICENSE">MIT license</a></p>
+<p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="#themes">Themes</a> · <a href="https://notchme.xyz/privacy">Privacy policy</a> · <a href="LICENSE">MIT license</a></p>
 </div>
 
 ## What is Notchme?
@@ -46,9 +46,64 @@ To install a beta, give its tag:
 curl -fsSL https://notchme.xyz/install.sh | sh -s v0.1.0-beta.1
 ```
 
-On each start, Notchme adds its hooks to the agents that it finds on your Mac. While it runs, it checks them each minute. It adds the hooks of a new agent, and puts back a hook that another program removed. **Uninstall hooks** stops this. Start a new session, and it shows in the notch.
+On each start, Notchme adds its hooks to the agents that it finds on your Mac, and the theme skill to Claude Code. While it runs, it checks them each minute. It adds the hooks of a new agent, and puts back a hook that another program removed. **Uninstall hooks** stops this. Start a new session, and it shows in the notch.
 
 Claude Code gives its limits only to a status line. Notchme puts `notch-hook` in front of yours in `~/.claude/settings.json`: it reads the limits, then runs your command, so your status line looks the same. Your original is saved in `~/Library/Application Support/Notchme/statusline.json`, and **Uninstall hooks** puts it back.
+
+### What the install puts on your Mac
+
+At the end, the install command lists what it finds on your disk.
+
+| Path | What it is |
+| --- | --- |
+| `/Applications/Notchme.app` (or `~/Applications`) | The app |
+| `~/Library/Application Support/Notchme/` | `notch-hook`, its socket `notch.sock` and `statusline.json` (your own Claude Code status line) |
+| `~/.claude/settings.json` | Claude Code hooks and status line |
+| `~/.claude/skills/notchme-theme/SKILL.md` | Claude Code skill for [themes](#themes) |
+| `~/.codex/hooks.json` | Codex hooks |
+| `~/.gemini/settings.json` | Gemini CLI hooks |
+| `~/.gemini/config/hooks.json` | Antigravity CLI hooks |
+| `~/.pi/agent/extensions/notchme/index.ts` | Pi extension |
+| `~/Library/Preferences/dev.notchme.app.plist` | Your choices: the edge of the panel and Pi approvals |
+| `~/.config/notchme/` | `theme.json` and `theme-status.txt`, if you make a theme |
+| `<file>.notchme-backup` | A copy of a settings file from before the first change |
+
+Notchme writes agent files only for the agents on your Mac, and no file for OpenCode. It removes the plugin file that an old version wrote for OpenCode. There is no login item, no background service and no `sudo`.
+
+## Themes
+
+Tell your Claude to restyle your Notchme. Start a new Claude Code session and ask, for example:
+
+- `make my Notchme look like Gruvbox`
+- `make the Notchme panel wider and the text larger`
+- `use Menlo as the Notchme code font and make the corners square`
+
+Claude Code uses the skill `~/.claude/skills/notchme-theme/SKILL.md`. The skill lists every key.
+
+The theme is the file `~/.config/notchme/theme.json`. It holds only the values that you change:
+
+```json
+{
+  "backgroundColor": "#282828",
+  "cardColor": "#32302F",
+  "textColor": "#EBDBB2",
+  "blueColor": "#83A598",
+  "monoFont": "Menlo",
+  "expandedCornerRadius": 10
+}
+```
+
+- Notchme reads the file each second and redraws at once.
+- Colors are `"#RRGGBB"`. Fonts (`font`, `monoFont`) are names of installed text font families. Sizes are numbers, each in a range.
+- Text and state colors must have enough contrast, so that you can read a command before you allow it.
+- A theme changes style only, not layout.
+- The black cover over the notch stays black.
+- One unknown key or bad value rejects the whole file, and the last good theme stays. `~/.config/notchme/theme-status.txt` shows `OK` or one error per line.
+- To go back to the default look, delete `theme.json`.
+
+With an agent other than Claude Code, use this prompt:
+
+> Restyle my Notchme to look like Gruvbox. Edit `~/.config/notchme/theme.json`, a flat JSON object that holds only the values to change. Read the keys in `~/.claude/skills/notchme-theme/SKILL.md`, or in `Sources/NotchmeCore/Config.swift` of https://github.com/capybara-brain346/notchme if that file is not there. Then check that `~/.config/notchme/theme-status.txt` says `OK`.
 
 ## Agents
 
@@ -64,7 +119,7 @@ Claude Code gives its limits only to a status line. Notchme puts `notch-hook` in
 | Tokens | Yes | Yes | No | No | Yes | Yes |
 | Stop | At the next event | Refuses the next tools | At the next tool | At the next tool or model call | At once | At once |
 | Kill | Yes | Not with the shared Codex service | Yes | Not with the shared Antigravity server | No: one service runs all sessions | Yes |
-| Notchme writes to | `~/.claude/settings.json` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.gemini/config/hooks.json` | Nothing: it uses the local service | `~/.pi/agent/extensions/notchme/` |
+| Notchme writes to | `~/.claude/settings.json`, `~/.claude/skills/notchme-theme/` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.gemini/config/hooks.json` | Nothing: it uses the local service | `~/.pi/agent/extensions/notchme/` |
 
 "In the terminal" means that the agent takes the answer only there. The panel then shows what the agent waits for.
 
@@ -204,7 +259,16 @@ Yes. Notchme shows at the top center of the screen and opens the same way.
 
 ### How do I uninstall it?
 
-Choose **Uninstall hooks** in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries and files from the settings of your agents.
+Choose **Uninstall hooks** in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries and files from your agents, the theme skill included, and puts your Claude Code status line back.
+
+It keeps these. Delete them if you want:
+
+- `~/Library/Application Support/Notchme/`
+- `~/.config/notchme/`
+- `~/Library/Preferences/dev.notchme.app.plist`
+- each `*.notchme-backup` file next to your agent settings
+
+A settings file that Notchme created stays, with no Notchme entries.
 
 ### Is it free?
 
