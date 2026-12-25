@@ -25,7 +25,7 @@ export const siteConfig = {
   /** X (Twitter) handle of the site and its author, for twitter:site and twitter:creator. */
   twitterHandle: "@piyush_yip",
   themeColor: "#ffffff",
-  author: { name: "piyushc.com", url: "https://piyushc.com" },
+  author: { name: "Piyush", url: "https://piyushc.com" },
   platform,
   requirements: `${platform} · Native Swift`,
   minimumOs: "macOS 14.0",
