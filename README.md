@@ -178,6 +178,18 @@ open dist/Notchme.app
 
 `swift test` does not cover the panel. To test it, open Notchme, start `claude --permission-mode default` in this repository and run `/test-notchme`. It triggers approvals, questions, plans, tasks and session states, tells you what to click, and checks the result. The steps are in `.claude/skills/test-notchme/SKILL.md`.
 
+To test the panel without a person, run the driver script in one of two modes:
+
+```sh
+swift build && scripts/drive-notchme.sh sim            # simulated events: quit Notchme first
+scripts/drive-notchme.sh sim allow question            # only these scenarios
+scripts/drive-notchme.sh real                          # real Claude Code sessions: keep Notchme open
+```
+
+`real` starts `claude` in new folders under `.build/drive-notchme-real/`, uses your Claude account, and presses buttons only on its own sessions. It covers Claude Code only.
+
+`sim` starts a test copy of the app with a temporary home, sends events through `notch-hook`, moves the real pointer, clicks the panel and checks the answer that `notch-hook` prints. Captures of each card go to `.build/drive-notchme/`. Do not use the Mac while it runs. The app that runs the script needs the Accessibility and Screen Recording permissions.
+
 To try OpenCode without a model, run `python3 scripts/fake-opencode.py <home>` with an empty folder as `<home>`. It plays each card type. Then start the app with `CFFIXED_USER_HOME=<home>`. `scripts/test-pi-extension.mjs` checks the Pi extension with a fake Pi.
 
 ## License
