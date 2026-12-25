@@ -307,9 +307,6 @@ def scenario(stall):
     ask("per_flaky", "shell", ["echo the first reply is lost"])
     answered("per_flaky")
 
-    ask("per_jump", "shell", ["echo press Jump"])
-    in_terminal("per_jump", after=4)
-
     emit("session.text.ended", {"sessionID": ROOT, "assistantMessageID": "msg_3", "ordinal": 0, "text": "All done."})
     active.discard(ROOT)
     emit("session.execution.succeeded", {"sessionID": ROOT})

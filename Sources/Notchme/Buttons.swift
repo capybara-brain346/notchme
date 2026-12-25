@@ -58,7 +58,7 @@ struct PanelButtonStyle: ButtonStyle {
     }
 }
 
-/// Icon buttons at the end of a row, in three fixed columns: Stop or Kill, Jump, Clear.
+/// Icon buttons at the end of a row, in two fixed columns: Stop or Kill, Clear.
 /// The columns never move: after Clear the next row is under the pointer, and a double click must not press its Stop.
 struct RowActions: View {
     let session: Session
@@ -70,10 +70,6 @@ struct RowActions: View {
             // The Kill button appears with time, so re-evaluate once a second.
             TimelineView(.periodic(from: .now, by: 1)) { _ in stopOrKill }
                 .frame(width: Config.rowActionSize, height: Config.rowActionSize)
-
-            button("Jump to \(name)", "arrow.up.right.square") {
-                Jump.run(session, store: store)
-            }
 
             button("Clear \(name)", "xmark") {
                 store.remove(session.id)
@@ -103,10 +99,9 @@ struct RowActions: View {
     }
 }
 
-/// Answer buttons of a request, on the right. A passive request has Jump instead: only the terminal can answer it.
+/// Answer buttons of a request, on the right. A passive request has only a note: only the terminal can answer it.
 struct RequestFooter<Answers: View>: View {
     let request: PendingRequest
-    let store: Store
     @ViewBuilder let answers: Answers
 
     var body: some View {
@@ -117,11 +112,6 @@ struct RequestFooter<Answers: View>: View {
                 Text("Answer in the terminal").font(Theme.font(Config.smallFontSize)).foregroundStyle(Theme.secondary)
 
                 Spacer(minLength: 0)
-
-                Button("Jump") {
-                    if let session = store.sessions[request.event.session] { Jump.run(session, store: store) }
-                }
-                .buttonStyle(PanelButtonStyle(variant: .primary))
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)

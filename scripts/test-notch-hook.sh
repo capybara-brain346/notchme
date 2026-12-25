@@ -14,7 +14,7 @@ trap '{ kill $(jobs -p); wait; } 2>/dev/null; rm -rf "$TMP"' EXIT
 export CFFIXED_USER_HOME="$TMP"
 SOCK="$TMP/Library/Application Support/Notchme/notch.sock"
 CAPTURE="$TMP/capture"
-mkdir -p "$(dirname "$SOCK")" "$TMP/work"
+mkdir -p "$(dirname "$SOCK")"
 
 # serve <reply>: one connection; keeps the request line in $CAPTURE. An empty reply closes without a line.
 serve() {
@@ -103,20 +103,9 @@ wait $SRV; wait $OUTER
 [ "$(field pid)" = "$OUTER" ] || fail "(d) expected pid $OUTER: $(cat "$CAPTURE")"
 echo "ok (d) Gemini relaunch"
 
-# (e) Codex shared daemon: no pid; the terminal is that of the one Codex in the payload's cwd
-tui() { (cd "$TMP/work" && ITERM_SESSION_ID="w0t0p0:$1" exec /usr/bin/script -q /dev/null "$TMP/bin/codex" sleep 8 </dev/null >/dev/null 2>&1) & }
-daemon() {
-  serve '{}'
-  echo "{\"session_id\":\"s1\",\"cwd\":\"$TMP/work\"}" | TERM_PROGRAM=daemon "$TMP/bin/codex" app-server "$HOOK" --source codex
-  wait $SRV
-}
-tui one
-sleep 1
-daemon
-[ "$(field pid) $(field term.ITERM_SESSION_ID) $(field term.TERM_PROGRAM)" = "- w0t0p0:one -" ] || fail "(e) one terminal: $(cat "$CAPTURE")"
-case "$(field tty)" in /dev/ttys*) ;; *) fail "(e) tty: $(cat "$CAPTURE")" ;; esac
-tui two
-sleep 1
-daemon
-[ "$(field pid) $(field tty) $(field term.ITERM_SESSION_ID)" = "- - -" ] || fail "(e) two terminals: $(cat "$CAPTURE")"
+# (e) Codex shared daemon: no pid, or Kill would end every session of the daemon
+serve '{}'
+echo "$FIX" | "$TMP/bin/codex" app-server "$HOOK" --source codex
+wait $SRV
+[ "$(field source) $(field pid)" = "codex -" ] || fail "(e) daemon: $(cat "$CAPTURE")"
 echo "ok (e) Codex daemon"

@@ -110,7 +110,7 @@ The tests are independent: send the prompt again for each one.
 
 | Id | Do this | Pass when |
 | --- | --- | --- |
-| U1 | While the card waits, click **Jump** | The correct terminal tab comes to the front, the card goes away, and the terminal prompt still works |
+| U1 | While the card waits, click **Clear** on its row | The card and the row go away, and the terminal prompt still works |
 | U2 | While the card waits, click **Stop** | The turn ends, and the row shows a gray square |
 | U3 | Run `rm -f .build/after-stop.txt` first. Allow the command. Click **Stop** while it runs, then do nothing | "Stopping…" shows. After the command ends, `after-stop.txt` is not written and the row shows a gray square |
 | U4 | Allow the command. Click **Stop**, wait 10 seconds, click **Kill**. First choose Cancel, then click Kill again and confirm | Kill shows only after 10 seconds. Cancel does nothing. Confirm ends the process and removes the row |

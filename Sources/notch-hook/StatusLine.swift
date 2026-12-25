@@ -23,7 +23,7 @@ private func send(_ input: Data) {
     var tv = timeval(tv_sec: 0, tv_usec: statusLineSendMilliseconds * 1000)
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
 
-    let msg: [String: Any] = ["v": 1, "source": "claude", "type": "statusline", "term": [String: String](), "payload": payload]
+    let msg: [String: Any] = ["v": 1, "source": "claude", "type": "statusline", "payload": payload]
     guard var line = try? JSONSerialization.data(withJSONObject: msg) else { return }
 
     line.append(0x0A)

@@ -36,16 +36,6 @@ public enum Config {
     /// Codex caps SessionEnd and Interrupt hooks at this, and warns at each start about a longer one (seconds).
     public static let codexCappedHookTimeout = 3
 
-    /// The Claude desktop app sets this to its own session id ("local_<uuid>").
-    public static let claudeDesktopSessionKey = "CLAUDE_CODE_HOST_SESSION_ID"
-
-    /// Env keys notch-hook forwards for Jump.
-    public static let termEnvKeys = [
-        "TERM_PROGRAM", "__CFBundleIdentifier", "ITERM_SESSION_ID", "TMUX", "TMUX_PANE",
-        "CMUX_SURFACE_ID", "CMUX_WORKSPACE_ID", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ZELLIJ_SESSION_NAME",
-        claudeDesktopSessionKey,
-    ]
-
     // MARK: Stop and kill
 
     public static let stopReason = "Stopped from notch"
@@ -121,33 +111,6 @@ public enum Config {
     public static let codexAnswerPreamble = "The user already answered these questions in Notchme. "
         + "Use these answers as the result of request_user_input. Do not ask again."
 
-    // MARK: Jump
-
-    /// Each external command (osascript, tmux, wezterm, ...) is killed after this long.
-    public static let jumpCommandTimeout: TimeInterval = 10
-    public static let osascriptPath = "/usr/bin/osascript"
-    /// Where Jump looks for terminal CLIs, in order.
-    public static let cliSearchDirs = [
-        "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin",
-        "/Applications/WezTerm.app/Contents/MacOS",
-        "/Applications/kitty.app/Contents/MacOS",
-    ]
-    /// TERM_PROGRAM value -> bundle id, for terminals that do not set __CFBundleIdentifier.
-    public static let termProgramBundleIds = [
-        "iTerm.app": "com.googlecode.iterm2", "Apple_Terminal": "com.apple.Terminal",
-        "ghostty": "com.mitchellh.ghostty", "WezTerm": "com.github.wez.wezterm",
-        "kitty": "net.kovidgoyal.kitty", "vscode": "com.microsoft.VSCode", "cmux": "com.cmuxterm.app",
-    ]
-    public static let claudeDesktopBundleId = "com.anthropic.claudefordesktop"
-    /// Opens one session in the Claude desktop app; the session id follows.
-    public static let claudeDesktopSessionLink = "claude://claude.ai/epitaxy/"
-    public static let cmuxBundleId = "com.cmuxterm.app"
-    public static let iTermBundleId = "com.googlecode.iterm2"
-    public static let terminalAppBundleId = "com.apple.Terminal"
-    public static let ghosttyBundleId = "com.mitchellh.ghostty"
-    public static let weztermBundleId = "com.github.wez.wezterm"
-    public static let kittyBundleId = "net.kovidgoyal.kitty"
-
     // MARK: OpenCode
 
     /// The services register themselves here, relative to the home directory.
@@ -160,8 +123,6 @@ public enum Config {
     public static let openCodeRequestTimeout: TimeInterval = 10
     /// The event stream has a heartbeat each 15 s: this much silence means that it is dead.
     public static let openCodeSilenceTimeout: TimeInterval = 45
-    /// How often the TUI plugin looks at the session that the TUI shows.
-    public static let openCodeRouteMilliseconds = 500
 
     // MARK: Status line
 
@@ -284,7 +245,7 @@ public enum Config {
     public static let buttonSpacing: CGFloat = 8
     public static let stackSpacing: CGFloat = 10              // between the blocks of a card
     public static let contentInset: CGFloat = 13              // text inside a bordered control, its 1 pt border included
-    public static let rowActionSize: CGFloat = 26             // icon button of a row: Stop or Kill, Jump, Clear
+    public static let rowActionSize: CGFloat = 26             // icon button of a row: Stop or Kill, Clear
     public static let rowActionIconSize: CGFloat = 13
     public static let radioSize: CGFloat = 14
     public static let textFieldHeight: CGFloat = 34
@@ -354,6 +315,7 @@ public enum TimeoutUnit: Int, Sendable {
 public enum InstallFormat: Sendable {
     case hooks([HookEvent], unit: TimeoutUnit = .seconds)  // entries in a JSON hooks file
     case file(String)                                      // one file of ours: its contents, with Config.fileMarker
+    case retired                                           // a file of ours that no version writes any more: it goes
 }
 
 /// One hook the Installer registers. `timeout` is in seconds.
@@ -420,7 +382,8 @@ extension Config {
                     format: .hooks(events(antigravityEvents, flat: ["PreInvocation", "Stop"])), root: antigravityHookGroup),
         InstallSpec(source: "pi", detect: ".pi", path: ".pi/agent/extensions/notchme/index.ts",
                     format: .file(PiExtension.source)),
+        // OpenCode needs no file: the app reads its service. This removes the plugin of an older version.
         InstallSpec(source: "opencode", detect: ".config/opencode", path: ".config/opencode/plugins/notchme/tui.ts",
-                    format: .file(OpenCodePlugin.source)),
+                    format: .retired),
     ]
 }

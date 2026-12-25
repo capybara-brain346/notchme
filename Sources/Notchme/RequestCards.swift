@@ -81,7 +81,7 @@ private struct HeldPromptNote: View {
 
     var body: some View {
         if request.event.holdsPrompt, let name = Config.agent(request.event.source)?.name {
-            Text("\(name) shows no prompt in its terminal until you answer here. Jump moves the prompt there.")
+            Text("\(name) shows no prompt in its terminal until you answer here. Clear the session to answer there.")
                 .font(Theme.font(Config.smallFontSize))
                 .foregroundStyle(Theme.secondary)
         }
@@ -146,7 +146,7 @@ private struct PermissionBody: View {
                 CardField(prompt: "Reason if you deny (optional)", text: $reason)
             }
 
-            RequestFooter(request: request, store: store) {
+            RequestFooter(request: request) {
                 Button("Deny") { store.decide(request.id, deny(reason)) }
                     .buttonStyle(PanelButtonStyle(variant: .outline))
                     .help(Config.denyShortcut.label)
@@ -183,7 +183,7 @@ private struct PlanBody: View {
                 CardField(prompt: "Feedback if you keep planning (optional)", text: $feedback)
             }
 
-            RequestFooter(request: request, store: store) {
+            RequestFooter(request: request) {
                 Button("Keep planning") { store.decide(request.id, deny(feedback)) }.buttonStyle(PanelButtonStyle(variant: .outline))
                 Button("Approve") { store.decide(request.id, .allow) }.buttonStyle(PanelButtonStyle(variant: .primary))
             }
@@ -246,7 +246,7 @@ private struct QuestionBody: View {
 
             HeldPromptNote(request: request)
 
-            RequestFooter(request: request, store: store) {
+            RequestFooter(request: request) {
                 Button("Submit") {
                     store.decide(request.id, .answer(Dictionary(questions.map { ($0.id, answer($0)) }, uniquingKeysWith: { $1 })))
                 }

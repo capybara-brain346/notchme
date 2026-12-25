@@ -1,12 +1,11 @@
 import { Face } from "@/components/landing/face";
 import type { Reaction } from "@/config/demo";
-import { colors, cues, jumpPoint, features } from "../config";
+import { colors, cues, stopPoint, features } from "../config";
 import { glass } from "../laptop/size";
-import { inOut, mix, ramp, useBeat } from "../timing";
+import { inOut, ramp, useBeat } from "../timing";
 import { Cursor } from "./cursor";
 import { MenuBar } from "./menu-bar";
 import { NotchPanel } from "./notch-panel";
-import { Terminal } from "./terminal";
 
 const { bezel } = glass;
 const pixel = 13.2;
@@ -54,7 +53,6 @@ function Hills({ color, shift, scale }: { color: string; shift: number; scale: n
 
 export function Screen({ wake }: { wake: number }) {
   const beat = useBeat();
-  const dim = beat < cues.zoomOut ? 1 : mix(1, 0, ramp(beat, cues.zoomOut, 1, inOut));
 
   return (
     <div style={{ position: "absolute", inset: 0, borderRadius: glass.corner, background: "#000000", overflow: "hidden" }}>
@@ -72,10 +70,9 @@ export function Screen({ wake }: { wake: number }) {
         <Hills color="#1552c4" shift={7} scale={12} />
         <Eyes />
 
-        {beat >= cues.jumpClick && <Terminal opacity={dim} />}
         <MenuBar />
         <NotchPanel />
-        {beat >= features[0].from - 1 && beat < cues.jumpClick + 1.5 && <Cursor jumpPoint={jumpPoint} />}
+        {beat >= features[0].from - 1 && beat < cues.stopClick + 1.5 && <Cursor stopPoint={stopPoint} />}
       </div>
     </div>
   );

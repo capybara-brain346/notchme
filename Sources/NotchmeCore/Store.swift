@@ -14,7 +14,7 @@ public struct Session: Identifiable, Sendable {
     public var branch: String?              // git branch of cwd, a short hash when detached
     public var model: String?               // model id or name of the main thread
     public var activity = SessionActivity()
-    public var process: AgentProcess        // for Stop/Kill and Jump
+    public var process: AgentProcess        // for Stop/Kill
     public var state: SessionState {
         didSet { endedAt = isRunning ? nil : endedAt ?? updatedAt }
     }
@@ -85,8 +85,8 @@ public final class Store: ObservableObject {
         )
 
         if let cwd = e.cwd { s.cwd = cwd }
-        // Some agents have no pid on purpose: a terminal alone is also news.
-        if e.process.pid != nil || e.process.tty != nil || !e.process.term.isEmpty { s.process = e.process }
+        // Some events have no pid: they must not erase a known one. A start is news: a shared server can resume the session.
+        if e.process.pid != nil || e.kind == .sessionStart { s.process = e.process }
         if let t = e.title { s.title = t }
         // A subagent can run another model.
         if let m = e.model, e.agent == nil { s.model = m }
@@ -250,13 +250,6 @@ public final class Store: ObservableObject {
         sessions[session] = s
     }
 
-    /// Before Jump: free pending requests so the agent shows its own prompt in the terminal.
-    /// A passive request stays: it still waits there.
-    public func release(_ session: String) {
-        releaseRequests(of: session, keepingPassive: true)
-        settle(session)
-    }
-
     /// After a kill, or when the user clears a row.
     public func remove(_ session: String) {
         // Stop, then Clear: the agent must still stop.
@@ -381,8 +374,8 @@ public final class Store: ObservableObject {
         adapters[e.source]?.reply(d, to: e)
     }
 
-    private func releaseRequests(of session: String, keepingPassive: Bool = false) {
-        releaseRequests { $0.event.session == session && ($0.event.canAnswer || !keepingPassive) }
+    private func releaseRequests(of session: String) {
+        releaseRequests { $0.event.session == session }
     }
 
     /// The reply of a passive request goes nowhere.

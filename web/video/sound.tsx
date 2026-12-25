@@ -5,7 +5,7 @@ import { toFrame } from "./timing";
 
 const { volume } = videoConfig;
 
-const clickBeats = [...features.flatMap((feature) => feature.clicks.map((click) => click.beat)), cues.jumpClick];
+const clickBeats = [...features.flatMap((feature) => feature.clicks.map((click) => click.beat)), cues.stopClick];
 const whooshBeats = [cues.clear, cues.zoomIn, cues.zoomOut];
 
 export function Sound() {

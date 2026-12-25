@@ -184,7 +184,7 @@ struct RelayAdapterTests {
         let opencode = RelayAdapter(source: "opencode")
         let request = try #require(opencode.event(from: message("opencode", permission)))
         #expect(request.kind == .permission)
-        #expect(request.process.pid == nil && request.process.tty != nil)
+        #expect(request.process.pid == nil)
 
         let dialog = try #require(opencode.event(from: message("opencode", #"""
         {"session_id":"s1","hook_event_name":"Notification","notification_type":"ui_prompt","message":"Pick one","title":"Fix"}

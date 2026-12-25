@@ -1,6 +1,6 @@
 import Foundation
 
-/// One file that is ours: an extension or a plugin that an agent loads.
+/// One file that is ours: an extension that an agent loads, or a plugin of an older version.
 enum ManagedFile {
     /// Returns true when the file changed. A file without our marker line is not ours and stays as it is.
     static func apply(_ contents: String, to url: URL, install: Bool) throws -> Bool {

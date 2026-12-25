@@ -34,20 +34,15 @@ function PanelButton({ look, ...props }: PanelButtonProps) {
 export type SessionActions = {
   onAccept?: () => void;
   onDeny?: () => void;
-  onJump?: () => void;
   onStop?: () => void;
   onClear?: () => void;
 };
 
-/** Jump and Stop on the left, the answers on the right. */
-function RequestButtons({ onJump, onStop, children }: SessionActions & { children: ReactNode }) {
+/** Stop on the left, the answers on the right. */
+function RequestButtons({ onStop, children }: SessionActions & { children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2 pt-0.5">
       <div className="mr-auto -ml-2 flex">
-        <PanelButton look="ghost" onClick={onJump}>
-          <ActionIcon name="jump" />
-          Jump
-        </PanelButton>
         <PanelButton look="ghost" onClick={onStop}>
           <ActionIcon name="stop" />
           Stop
@@ -172,11 +167,7 @@ export function ActivityDetail({ session, actions = {} }: { session: Session; ac
         <p className="leading-[19px] text-[#d4d4d4]">{result}</p>
       )}
 
-      <div className="flex justify-center gap-2 pt-0.5">
-        <PanelButton look="solo" onClick={actions.onJump}>
-          <ActionIcon name="jump" />
-          Jump
-        </PanelButton>
+      <div className="flex justify-center pt-0.5">
         {running ? (
           <PanelButton look="solo" onClick={actions.onStop}>
             <ActionIcon name="stop" />

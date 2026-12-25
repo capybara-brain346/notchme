@@ -13,7 +13,7 @@ enum HookPayload {
         "beforeagent": .prompt, "afteragent": .turnEnd, "beforetool": .toolStart, "aftertool": .toolEnd,
         // Codex: a failed model request is the only sign of a failed turn.
         "postmodelrequest": .error,
-        // Ours: the Pi extension and the OpenCode plugin.
+        // Ours: the Pi extension and the OpenCode client.
         "attach": .attach, "stoplistener": .stopListener,
     ]
 
@@ -43,7 +43,7 @@ enum HookPayload {
 
         var e = Event(
             session: session, source: msg.source, kind: kind, tool: tool, detail: detail(kind, p, shown), cwd: p.first("cwd"),
-            process: AgentProcess(pid: msg.pid, pidStart: msg.pid_start, tty: msg.tty, term: msg.term),
+            process: AgentProcess(pid: msg.pid, pidStart: msg.pid_start),
             input: input, tasks: tasks(tool, input),
             result: kind == .turnEnd ? p.first("last_assistant_message", "prompt_response") : nil
         )

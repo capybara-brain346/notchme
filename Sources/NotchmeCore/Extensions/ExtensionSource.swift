@@ -1,6 +1,6 @@
 import Foundation
 
-/// JavaScript that every extension of ours shares. The Pi extension and the OpenCode TUI plugin start with it.
+/// The JavaScript that an extension of ours starts with.
 enum ExtensionSource {
     /// The file marker, then `hook(name, payload, { block, signal })`: one notch-hook run.
     /// It never rejects. It resolves `{ reply, lost }`: `reply` is the parsed JSON or null (no opinion, or the app does not run),

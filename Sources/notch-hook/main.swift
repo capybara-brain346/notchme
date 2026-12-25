@@ -109,31 +109,18 @@ func run() {
         return
     }
 
-    // --pid: the sender knows which process is the agent (Pi, the OpenCode plugin).
+    // --pid: the sender knows which process is the agent (Pi).
     let agent = arg("--pid").flatMap { Int32($0) }.flatMap(bsdInfo) ?? findAgent(source: source)
 
-    var term: [String: String] = [:]
-    for k in termEnvKeys { if let v = ProcessInfo.processInfo.environment[k] { term[k] = v } }
-
-    // Codex runs hooks without a terminal of their own: then the agent's one.
-    var tty = bsdInfo(getpid()).flatMap(controllingTTY) ?? agent.flatMap(controllingTTY)
     var msg: [String: Any] = ["v": 1, "source": source, "payload": payload]
 
-    if source == "codex", let a = agent, isCodexDaemon(Int32(bitPattern: a.pbi_pid)) {
-        // No pid: Kill would end every session of the daemon.
-        let found = ((payload as? [String: Any])?["cwd"] as? String).flatMap(codexTerminal)
-        (tty, term) = (found?.tty, found?.term ?? [:])
-    } else if source == "antigravity", let a = agent, isAntigravityServer(Int32(bitPattern: a.pbi_pid)) {
-        // No pid: Kill would end every session of the server. Its terminal is not the session's one.
-        (tty, term) = (nil, [:])
-    } else if let a = agent {
+    // A shared server sends no pid: Kill would end every one of its sessions.
+    if let a = agent, !isSharedServer(source: source, pid: Int32(bitPattern: a.pbi_pid)) {
         msg["pid"] = Int(a.pbi_pid)
         msg["pid_start"] = Int(a.pbi_start_tvsec)
     }
 
-    msg["term"] = term
     if block { msg["block"] = true }
-    if let t = tty { msg["tty"] = t }
 
     guard var line = try? JSONSerialization.data(withJSONObject: msg, options: [.withoutEscapingSlashes]) else {
         if block { reportNoReply() }

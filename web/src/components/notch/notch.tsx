@@ -11,13 +11,12 @@ import { ActivityDetail, RequestDetail } from "./session-detail";
 const actions = {
   onAccept: () => demo.answer(true),
   onDeny: () => demo.answer(false),
-  onJump: demo.jump,
   onStop: demo.stop,
   onClear: demo.clear,
 };
 
 function Panel() {
-  const { sessions, selected, request, picked, other, otherText, jumped } = useDemo();
+  const { sessions, selected, request, picked, other, otherText } = useDemo();
   const multi = request?.kind === "question" && request.multi;
 
   const answer = {
@@ -45,20 +44,12 @@ function Panel() {
 
           return (
             <SessionCard key={session.id} session={session} kind={own?.kind} onPick={() => demo.pick(session.id)}>
-              {session.id === selected && (
-                <>
-                  {own ? (
-                    <RequestDetail request={own} answer={answer} actions={actions} />
-                  ) : (
-                    <ActivityDetail session={session} actions={actions} />
-                  )}
-                  {jumped && (
-                    <p role="status" className="text-center text-[12px] leading-4 text-panel-secondary">
-                      On your Mac, this opens the terminal of the session.
-                    </p>
-                  )}
-                </>
-              )}
+              {session.id === selected &&
+                (own ? (
+                  <RequestDetail request={own} answer={answer} actions={actions} />
+                ) : (
+                  <ActivityDetail session={session} actions={actions} />
+                ))}
             </SessionCard>
           );
         })}

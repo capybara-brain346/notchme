@@ -4,7 +4,7 @@ import Foundation
 
 /// A HookMessage from an inline payload, and JSON from a literal.
 func message(_ source: String, _ payload: String) -> HookMessage {
-    HookMessage(source: source, pid: 4242, pid_start: 7, tty: "/dev/ttys001", payload: json(payload))
+    HookMessage(source: source, pid: 4242, pid_start: 7, payload: json(payload))
 }
 
 func json(_ s: String) -> JSON { JSON.parse(Data(s.utf8))! }

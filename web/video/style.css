@@ -33,7 +33,7 @@ html {
   transform: scale(var(--press, 1));
 }
 
-[data-press="jump"] button.w-28:first-child {
+[data-press="stop"] button.w-28:only-child {
   transform: scale(var(--press, 1));
   background: var(--color-panel-hover);
 }

@@ -55,12 +55,6 @@ export function StatusIcon({ state, className }: { state: SessionState; classNam
 }
 
 const actionShapes = {
-  jump: (
-    <>
-      <rect x="3" y="3" width="18" height="18" rx="4" />
-      <path d="M9 8.5h6.5V15M15 9l-6.5 6.5" />
-    </>
-  ),
   stop: (
     <>
       <circle cx="12" cy="12" r="10" />

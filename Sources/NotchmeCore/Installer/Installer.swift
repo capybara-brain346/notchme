@@ -63,6 +63,9 @@ public enum Installer {
                     try JSONHooks.apply(spec, events, unit: unit, to: url, install: install)
                 case .file(let contents):
                     try ManagedFile.apply(contents, to: url, install: install)
+                case .retired:
+                    // Mostly no file is there, and the menu must still show "removed" after an uninstall.
+                    try ManagedFile.apply("", to: url, install: false) || !install
                 }
                 if spec.source == "claude" { changed = try StatusLine.apply(to: url, home: home, install: install) || changed }
                 results[spec.source] = changed ? (install ? .installed : .removed) : .unchanged

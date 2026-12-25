@@ -4,8 +4,8 @@ import { Headline } from "./headline";
 
 const captions = [
   { text: copy.overview, from: cues.overview, to: features[0].from },
-  ...features.map(({ caption, from }, i) => ({ text: caption, from, to: features[i + 1]?.from ?? cues.jump })),
-  { text: copy.jump, from: cues.jump, to: cues.zoomOut + 0.4 },
+  ...features.map(({ caption, from }, i) => ({ text: caption, from, to: features[i + 1]?.from ?? cues.stop })),
+  { text: copy.stop, from: cues.stop, to: cues.zoomOut + 0.4 },
 ];
 
 export function Captions() {

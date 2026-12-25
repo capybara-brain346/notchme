@@ -31,14 +31,16 @@ function viewAt(beat: number): View {
 
   if (!feature) return { sessions: videoSessions, open: openPanel(beat, cues.overview + 1.5, features[0].from - 0.65) };
 
-  if (beat >= cues.jump) {
+  if (beat >= cues.stop) {
     const [codex] = videoSessions.filter(({ agent }) => agent === "codex");
+    const shown: VideoSession = beat >= cues.stopClick + 0.15 ? { ...codex, state: "stopped", doing: "Stopped from notch" } : codex;
 
     return {
-      sessions: [codex, ...videoSessions.filter(({ id }) => id !== codex.id)],
-      open: openPanel(beat, cues.jump, cues.jumpClick + 0.2),
+      sessions: [shown, ...videoSessions.filter(({ id }) => id !== codex.id)],
+      // It stays open after the click, so that the stopped state is visible.
+      open: openPanel(beat, cues.stop, cues.stopClick + 1.8),
       selected: codex.id,
-      detail: <ActivityDetail session={codex} />,
+      detail: <ActivityDetail session={shown} />,
     };
   }
 
@@ -88,7 +90,7 @@ function Corner({ side }: { side: "left" | "right" }) {
 
 /** The scale of a pressed button, and which button it is. */
 function pressAt(beat: number) {
-  const clicks = [...features.flatMap(({ clicks }) => clicks), { beat: cues.jumpClick, press: "jump" }];
+  const clicks = [...features.flatMap(({ clicks }) => clicks), { beat: cues.stopClick, press: "stop" }];
   const click = clicks.find((item) => beat >= item.beat - 0.12 && beat < item.beat + 0.3);
 
   return click ? { name: click.press, scale: beat >= click.beat + 0.1 ? 1 : click.press === "option" ? 0.985 : 0.93 } : undefined;

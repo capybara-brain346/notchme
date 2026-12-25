@@ -2,9 +2,9 @@ import { cues, features } from "../config";
 import { inOut, mix, ramp, useBeat } from "../timing";
 
 /** The pointer goes from click to click. It arrives shortly before each click. */
-export function Cursor({ jumpPoint }: { jumpPoint: { x: number; y: number } }) {
+export function Cursor({ stopPoint }: { stopPoint: { x: number; y: number } }) {
   const beat = useBeat();
-  const clicks = [...features.flatMap((feature) => feature.clicks), { beat: cues.jumpClick, ...jumpPoint }];
+  const clicks = [...features.flatMap((feature) => feature.clicks), { beat: cues.stopClick, ...stopPoint }];
 
   const point = clicks.reduce(
     (from, click) => {
@@ -18,7 +18,7 @@ export function Cursor({ jumpPoint }: { jumpPoint: { x: number; y: number } }) {
   const ring = click ? ramp(beat, click.beat, 0.8) : 0;
 
   return (
-    <div style={{ position: "absolute", left: point.x, top: point.y, opacity: ramp(beat, features[0].from, 0.5) * (1 - ramp(beat, cues.jumpClick + 0.8, 0.5)) }}>
+    <div style={{ position: "absolute", left: point.x, top: point.y, opacity: ramp(beat, features[0].from, 0.5) * (1 - ramp(beat, cues.stopClick + 0.8, 0.5)) }}>
       {click && (
         <span
           style={{ position: "absolute", left: -26, top: -26, width: 52, height: 52, borderRadius: "50%", border: "3px solid #52a8ff", scale: mix(0.2, 1, ring), opacity: 1 - ring }}

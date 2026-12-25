@@ -13,10 +13,9 @@ export type DemoState = {
   picked: number[];
   other: boolean;
   otherText: string;
-  jumped: boolean;
 };
 
-const noAnswer = { picked: [], other: false, otherText: "", jumped: false };
+const noAnswer = { picked: [], other: false, otherText: "" };
 
 const isOpen = (state: DemoState) => state.held || state.hovering;
 
@@ -134,7 +133,7 @@ export const demo = {
   tryRequest: own(arrive),
   answer: own(answer),
 
-  tryControl: own(() => set({ selected: demoConfig.controlSession, held: true, jumped: false })),
+  tryControl: own(() => set({ selected: demoConfig.controlSession, held: true })),
 
   toggle: own(() => {
     if (state.held) return closePanel();
@@ -143,7 +142,7 @@ export const demo = {
 
   pick: own((id: string) => {
     const same = state.held && state.selected === id;
-    set({ selected: same ? null : id, held: !same, jumped: false });
+    set({ selected: same ? null : id, held: !same });
   }),
 
   choose: own((option: number, multi: boolean) => {
@@ -155,7 +154,6 @@ export const demo = {
 
   chooseOther: own((multi: boolean) => set(multi ? { other: !state.other } : { other: true, picked: [] })),
   write: own((otherText: string) => set({ otherText })),
-  jump: own(() => set({ jumped: true })),
 
   stop: own(() => {
     const { selected, request } = state;

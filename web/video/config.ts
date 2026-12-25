@@ -30,8 +30,8 @@ export const cues = {
   lidOpen: 16,
   zoomIn: 19,
   overview: 21.5,
-  jump: 46,
-  jumpClick: 48.25,
+  stop: 46,
+  stopClick: 48.25,
   zoomOut: 52,
   endCard: 53.5,
   /** The last hit of the music. */
@@ -90,7 +90,8 @@ export const features: Feature[] = [
   },
 ];
 
-export const jumpPoint = { x: 719, y: 139 } as const;
+/** The center of the Stop button of a running session, in screen pixels. */
+export const stopPoint = { x: 778, y: 139 } as const;
 
 export type VideoSession = Session & { agent: AgentId };
 
@@ -114,7 +115,7 @@ export const copy = {
   pinged: "Constantly getting pinged?",
   simpler: "There is a simpler way.",
   overview: "Every agent, in your notch.",
-  jump: "Jump to the terminal.",
+  stop: "Stop any session.",
   tagline: "Answer your agents from the notch.",
   footnote: "Free and open source",
 } as const;

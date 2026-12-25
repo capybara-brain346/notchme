@@ -202,6 +202,14 @@ struct InstallerTests {
         #expect(try json(file) == original)
     }
 
+    @Test func theOpenCodePluginOfAnOlderVersionIsRemovedWithItsFolder() throws {
+        let file = try make(".config/opencode/plugins/notchme", file: "tui.ts", text: Config.fileMarker + "\nexport default {}\n")
+
+        #expect(Installer.installAll(home: home)["opencode"] == .installed)
+        #expect(!FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path))
+        #expect(Installer.uninstallAll(home: home)["opencode"] == .removed)
+    }
+
     @Test func ourFileIsWrittenAndRemovedButAForeignOneStays() throws {
         let contents = Config.fileMarker + "\nexport default 1\n"
         let spec = InstallSpec(source: "sample", detect: ".sample", path: ".sample/ext/notchme/index.ts", format: .file(contents))

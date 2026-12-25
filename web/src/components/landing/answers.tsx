@@ -102,7 +102,7 @@ export function Answers() {
         <AnswerCard
           wide
           title="Control"
-          text="Jump to the terminal of a session, or Stop it. If Stop has no effect, Kill ends the process after you confirm."
+          text="Stop a session. If Stop has no effect, Kill ends the process after you confirm."
           tint="bg-tint-red"
           onTry={demo.tryControl}
         >

@@ -6,16 +6,13 @@ public struct HookMessage: Codable, Sendable {
     public var source: String
     public var pid: Int32?
     public var pid_start: Int?
-    public var tty: String?
-    public var term: [String: String]
     public var payload: JSON
     public var block: Bool?             // notch-hook --block: the sender waits for a Decision
     public var type: String?             // nil for a hook event; Config.statusLineMessageType for a status line input
 
-    public init(v: Int = 1, source: String, pid: Int32? = nil, pid_start: Int? = nil,
-                tty: String? = nil, term: [String: String] = [:], payload: JSON, block: Bool? = nil) {
+    public init(v: Int = 1, source: String, pid: Int32? = nil, pid_start: Int? = nil, payload: JSON, block: Bool? = nil) {
         self.v = v; self.source = source; self.pid = pid
-        self.pid_start = pid_start; self.tty = tty; self.term = term; self.payload = payload; self.block = block
+        self.pid_start = pid_start; self.payload = payload; self.block = block
     }
 }
 
@@ -29,26 +26,16 @@ public struct HookReply: Codable, Sendable {
 public struct AgentProcess: Equatable, Sendable {
     public var pid: Int32?
     public var pidStart: Int?
-    public var tty: String?
-    public var term: [String: String]
 
-    public init(pid: Int32? = nil, pidStart: Int? = nil, tty: String? = nil, term: [String: String] = [:]) {
-        self.pid = pid; self.pidStart = pidStart; self.tty = tty; self.term = term
-    }
-
-    /// Link to this session in the Claude desktop app. nil for an id of another form: it must not change the link's route.
-    public var desktopSessionURL: URL? {
-        guard let id = term[Config.claudeDesktopSessionKey],
-              id.wholeMatch(of: #/local_[A-Za-z0-9-]+/#) != nil else { return nil }
-
-        return URL(string: Config.claudeDesktopSessionLink + id)
+    public init(pid: Int32? = nil, pidStart: Int? = nil) {
+        self.pid = pid; self.pidStart = pidStart
     }
 }
 
 public enum EventKind: String, Sendable {
     case sessionStart, prompt, toolStart, toolEnd, permission, question, plan, idle, turnEnd, sessionEnd, error, interrupted, needsInput
     case subagentStart
-    case attach                             // the terminal of a session: it never changes a state
+    case attach                             // the new title of a session: it never changes a state
     case stopListener                       // a connection that waits to be answered when the user presses Stop
 }
 

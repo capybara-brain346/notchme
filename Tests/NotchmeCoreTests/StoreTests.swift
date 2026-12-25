@@ -224,9 +224,8 @@ struct StoreTests {
         #expect(store.receive(e) { sent.append($0) } == nil)
         #expect(sent == [nil])
 
-        // Neither a card button nor Jump answers it: the terminal still waits.
+        // A card button does not answer it: the terminal still waits.
         store.decide(store.requests[0].id, .allow)
-        store.release("echo:1")
         #expect(store.requests.count == 1)
         #expect(store.sessions["echo:1"]?.state == .needsYou)
 
@@ -265,10 +264,9 @@ struct StoreTests {
         #expect(sent.count == 4 && sent[3] == nil)
     }
 
-    @Test func attachNeverChangesAStateAndKeepsATerminalWithoutPid() {
+    @Test func attachSetsTheTitleAndNeverChangesAState() {
         var attach = ev(.attach)
         attach.title = "Login fix"
-        attach.process.tty = "/dev/ttys004"
         store.receive(attach) { _ in }
         #expect(store.sessions["echo:1"]?.state == .done)
         #expect(store.sessions["echo:1"]?.title == "Login fix")
@@ -277,6 +275,5 @@ struct StoreTests {
         store.receive(ev(.attach)) { _ in }
 
         #expect(store.sessions["echo:1"]?.state == .working)
-        #expect(store.sessions["echo:1"]?.process.tty == "/dev/ttys004")
     }
 }
