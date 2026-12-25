@@ -122,6 +122,8 @@ export const boopConfig = {
   reactions: ["heart", "sparkles", "laugh", "dizzy"] as Reaction[],
   /** Milliseconds until the normal eyes come back. */
   hold: { heart: 900, sparkles: 900, laugh: 900, dizzy: 1600 } satisfies Record<Reaction, number>,
+  /** Milliseconds that the animated favicon shows each face. */
+  faviconInterval: 700,
 } as const;
 
 /** What the floating agents ask for in the install section. */
