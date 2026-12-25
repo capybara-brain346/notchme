@@ -39,6 +39,14 @@
       "skillPath": "skills/remotion-render/SKILL.md",
       "source": "remotion-dev/skills",
       "sourceType": "github"
+    },
+    "viral-hook-launch": {
+      "commit": "0d6cf4880f356f1486d5bfc2d4f6dcfaa3f05a6b",
+      "computedHash": "cf3a22026e71edb0b87af2a30d898184f86b35f4995bdb28d23ce81182659072",
+      "installMode": "copy",
+      "skillPath": "skills/viral-hook-launch/SKILL.md",
+      "source": "atharvamhaske/viral-hook-launch",
+      "sourceType": "github"
     }
   },
   "version": 2
