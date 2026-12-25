@@ -30,9 +30,9 @@ export const siteConfig = {
   author: { name: "Piyush", url: "https://piyushc.com" },
   platform,
   requirements: `${platform} · Native Swift`,
-  themeLine: "Tell your Claude to restyle your Notchme.",
+  themeLine: "Tell your agent to restyle your Notchme.",
   themeText:
-    "Ask for colors, fonts, corners or sizes in your own words. Claude changes one file, and the panel redraws at once.",
+    "Ask for colors, fonts, corners or sizes in your own words. Your agent changes one file, and the panel redraws at once.",
   themePrompt,
   minimumOs: "macOS 14.0",
 } as const;
@@ -42,7 +42,8 @@ const installedFiles = [
   { what: "The app (or in ~/Applications)", path: "/Applications/Notchme.app" },
   { what: "notch-hook, its socket, your own status line", path: "~/Library/Application Support/Notchme/" },
   { what: "Claude Code hooks and status line", path: "~/.claude/settings.json" },
-  { what: "Claude Code skill for themes", path: "~/.claude/skills/notchme-theme/SKILL.md" },
+  { what: "Theme skill for all agents except Claude Code", path: "~/.agents/skills/notchme-theme/SKILL.md" },
+  { what: "Theme skill for Claude Code", path: "~/.claude/skills/notchme-theme/SKILL.md" },
   { what: "Codex hooks", path: "~/.codex/hooks.json" },
   { what: "Gemini CLI hooks", path: "~/.gemini/settings.json" },
   { what: "Antigravity CLI hooks", path: "~/.gemini/config/hooks.json" },
@@ -110,7 +111,7 @@ export const faq: FaqEntry[] = [
   {
     question: "What does the install put on my Mac?",
     answer:
-      "The files below. Notchme writes agent files only for the agents on your Mac, and nothing for OpenCode. There is no login item, no background service and no sudo. At the end, the install command lists what it finds on your disk.",
+      "The files below. Notchme writes agent files only for the agents on your Mac, and only the theme skill for OpenCode. There is no login item, no background service and no sudo. At the end, the install command lists what it finds on your disk.",
     files: installedFiles,
   },
   {
@@ -120,7 +121,7 @@ export const faq: FaqEntry[] = [
   },
   {
     question: "Can I change how Notchme looks?",
-    answer: `Yes. Start a new Claude Code session and ask, for example: "${themePrompt}". Claude changes the file ~/.config/notchme/theme.json: colors, fonts and sizes. The panel redraws at once. A theme changes style only, not layout. Delete the file to get the default look.`,
+    answer: `Yes. Start a new session of your agent and ask, for example: "${themePrompt}". The agent changes the file ~/.config/notchme/theme.json: colors, fonts and sizes. The panel redraws at once. A theme changes style only, not layout. Delete the file to get the default look.`,
   },
 ];
 

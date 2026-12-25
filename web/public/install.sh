@@ -14,8 +14,9 @@ INSTALL_WAIT_SECONDS=5
 APP_ID=dev.notchme.app
 SUPPORT_DIR='Library/Application Support/Notchme'
 THEME_DIR=.config/notchme
-SKILL_FILE=.claude/skills/notchme-theme/SKILL.md
-THEME_VERSION=0.5.0
+SKILL_FILE=.agents/skills/notchme-theme/SKILL.md
+CLAUDE_SKILL_FILE=.claude/skills/notchme-theme/SKILL.md
+SKILL_VERSION=0.6.0
 THEME_PROMPT='make my Notchme look like Gruvbox'
 HOOK_MARKER='notch-hook --source'
 STATUSLINE_MARKER='notch-hook --statusline'
@@ -92,6 +93,24 @@ has_skill() {
   grep -qF -e "$FILE_MARKER" "$HOME/$SKILL_FILE" 2>/dev/null
 }
 
+# $1: skill file below HOME, $2: what it is. Returns 1 when it is not there or is not ours.
+list_skill() {
+  if grep -qF -e "$FILE_MARKER" "$HOME/$1" 2>/dev/null; then
+    item "$1" "$2"
+    return 0
+  fi
+
+  warn "~/$1 is not there, or is not from Notchme. It needs Notchme $SKILL_VERSION or later."
+  return 1
+}
+
+has_agent() {
+  for agent_dir in .claude .codex .gemini .pi .config/opencode; do
+    if [ -d "$HOME/$agent_dir" ]; then return 0; fi
+  done
+  return 1
+}
+
 # The app writes the backup next to the real file, also when the path is a symlink.
 list_backup() {
   [ -f "$HOME/$1" ] || return 0
@@ -144,13 +163,7 @@ list_installed() {
 
   if [ -d "$HOME/.claude" ]; then
     list_entry .claude/settings.json "$STATUSLINE_MARKER" "Notchme status line (it runs yours)" || complete=1
-
-    if has_skill; then
-      item "$SKILL_FILE" "a Claude Code skill: how to change the theme of Notchme"
-    else
-      warn "~/$SKILL_FILE is not there, or is not from Notchme. Themes need Notchme $THEME_VERSION or later."
-      complete=1
-    fi
+    list_skill "$CLAUDE_SKILL_FILE" "the theme skill for Claude Code" || complete=1
   fi
 
   list_agent .codex .codex/hooks.json "$HOOK_MARKER" "Codex hooks" || complete=1
@@ -158,12 +171,16 @@ list_installed() {
   list_agent .gemini/antigravity-cli .gemini/config/hooks.json "$HOOK_MARKER" "Antigravity CLI hooks" || complete=1
   list_agent .pi .pi/agent/extensions/notchme/index.ts "$FILE_MARKER" "Notchme extension for Pi" || complete=1
 
+  if has_agent; then
+    list_skill "$SKILL_FILE" "the theme skill for your other agents" || complete=1
+  fi
+
   list_file "$THEME_DIR/theme.json" "your theme" || true
   list_file "$THEME_DIR/theme-status.txt" "the result of the last read of your theme" || true
   list_file "Library/Preferences/$APP_ID.plist" "your choices in Notchme, such as the edge of the panel" || true
 
   if [ -d "$HOME/.config/opencode" ]; then
-    echo "  OpenCode: no file. Notchme reads the OpenCode service on this Mac."
+    echo "  OpenCode: no hooks. Notchme reads the OpenCode service on this Mac."
   fi
 
   return "$complete"
@@ -202,7 +219,7 @@ EOF
   if has_skill; then
     cat <<EOF
 
-  ${bold}Try it:${reset} start a new Claude Code session and ask:
+  ${bold}Try it:${reset} start a new agent session and ask:
   "$THEME_PROMPT"
 EOF
   fi

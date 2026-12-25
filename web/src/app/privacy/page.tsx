@@ -76,8 +76,8 @@ const sections: { title: string; body: ReactNode }[] = [
           </li>
           <li>
             <strong>Agent settings.</strong> The App adds its hooks to the settings of your agents. Before it first
-            changes an existing settings file, it saves a backup copy next to that file. It also adds a skill to Claude
-            Code, which tells Claude how to change the theme of the App.
+            changes an existing settings file, it saves a backup copy next to that file. It also adds a skill
+            for your agents, which tells them how to change the theme of the App.
           </li>
           <li>
             <strong>App files.</strong> The App keeps notch-hook (the program that your agents call), a local socket,

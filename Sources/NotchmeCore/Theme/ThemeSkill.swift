@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Claude Code skill that tells an agent how to write theme.json. Made from the key table, so they cannot disagree.
+/// The skill that tells an agent how to write theme.json. Made from the key table, so they cannot disagree.
 public enum ThemeSkill {
     public static var text: String {
         let defaults = ThemeValues()

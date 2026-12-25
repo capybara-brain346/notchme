@@ -7,7 +7,10 @@ extension Config {
     public static let themeFilePath = ".config/notchme/theme.json"
     /// The app writes here what it thinks of theme.json.
     public static let themeStatusPath = ".config/notchme/theme-status.txt"
-    public static let themeSkillPath = ".claude/skills/notchme-theme/SKILL.md"
+    /// The folder that Codex, Gemini CLI, Antigravity CLI, OpenCode and Pi share.
+    public static let themeSkillPath = ".agents/skills/notchme-theme/SKILL.md"
+    /// Claude Code does not read the shared folder: it gets a copy.
+    public static let claudeThemeSkillPath = ".claude/skills/notchme-theme/SKILL.md"
 
     public static let themePollInterval: TimeInterval = 1
     public static let themePollTolerance: TimeInterval = 0.3

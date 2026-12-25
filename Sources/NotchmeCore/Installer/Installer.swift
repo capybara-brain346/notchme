@@ -69,14 +69,7 @@ public enum Installer {
                 }
                 if spec.source == "claude" {
                     changed = try StatusLine.apply(to: url, home: home, install: install) || changed
-
-                    // The hooks are in place: a skill that fails must not show Claude Code as failed.
-                    do {
-                        let skill = home.appendingPathComponent(Config.themeSkillPath)
-                        changed = try ManagedFile.apply(ThemeSkill.text, to: skill, install: install) || changed
-                    } catch {
-                        NSLog("Notchme: cannot change the theme skill: \(error)")
-                    }
+                    changed = applyThemeSkill(Config.claudeThemeSkillPath, home: home, install: install) || changed
                 }
                 results[spec.source] = changed ? (install ? .installed : .removed) : .unchanged
             } catch let error as InstallError {
@@ -86,7 +79,21 @@ public enum Installer {
             }
         }
 
+        if !install || results.values.contains(where: \.isInstalled) {
+            _ = applyThemeSkill(Config.themeSkillPath, home: home, install: install)
+        }
+
         return results
+    }
+
+    /// Returns true when the file changed. Only logs an error: a skill that fails must not show an agent as failed.
+    private static func applyThemeSkill(_ path: String, home: URL, install: Bool) -> Bool {
+        do {
+            return try ManagedFile.apply(ThemeSkill.text, to: home.appendingPathComponent(path), install: install)
+        } catch {
+            NSLog("Notchme: cannot change the theme skill: \(error)")
+            return false
+        }
     }
 
     /// `"<hookPath>" --source <src> [--block]`, with the path shell-escaped by backslashes.

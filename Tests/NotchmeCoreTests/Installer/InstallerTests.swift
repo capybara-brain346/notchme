@@ -57,7 +57,7 @@ struct InstallerTests {
     @Test func theThemeSkillFollowsTheHooksAndTheThemeFileStays() throws {
         _ = try make(".claude", file: "settings.json", text: "{}")
         let theme = try make(".config/notchme", file: "theme.json", text: "{}")
-        let skill = home.appendingPathComponent(Config.themeSkillPath)
+        let skill = home.appendingPathComponent(Config.claudeThemeSkillPath)
         let atStart = Installer.installAll(home: home)
 
         #expect(try String(contentsOf: skill, encoding: .utf8) == ThemeSkill.text)
@@ -70,6 +70,25 @@ struct InstallerTests {
         #expect(Installer.uninstallAll(home: home)["claude"] == .removed)
         #expect(!FileManager.default.fileExists(atPath: skill.deletingLastPathComponent().path))
         #expect(FileManager.default.fileExists(atPath: theme.path))
+    }
+
+    @Test func anAgentOtherThanClaudeCodeGetsTheSharedThemeSkill() throws {
+        let skill = home.appendingPathComponent(Config.themeSkillPath)
+
+        _ = Installer.installAll(home: home)
+        #expect(!FileManager.default.fileExists(atPath: skill.path))
+
+        _ = try make(".codex")
+        let atStart = Installer.installAll(home: home)
+        #expect(try String(contentsOf: skill, encoding: .utf8) == ThemeSkill.text)
+        #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent(".claude").path))
+
+        try FileManager.default.removeItem(at: skill)
+        _ = Installer.repair(atStart, home: home)
+        #expect(FileManager.default.fileExists(atPath: skill.path))
+
+        _ = Installer.uninstallAll(home: home)
+        #expect(!FileManager.default.fileExists(atPath: skill.deletingLastPathComponent().path))
     }
 
     @Test func aSkillOfTheUserStaysAndDoesNotFailTheHooks() throws {
