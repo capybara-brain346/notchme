@@ -182,6 +182,9 @@ public enum Config {
 
     // MARK: Usage
 
+    /// Tokens and cost read as K, M, B on each Mac: an Indian region gives "Cr" otherwise.
+    public static let usageLocale = Locale(identifier: "en_US")
+
     /// Transcripts and databases, relative to the home directory.
     public static let claudeProjectsDir = ".claude/projects"
     public static let codexSessionsDir = ".codex/sessions"

@@ -17,8 +17,10 @@ final class UsageModel: ObservableObject {
 extension UsageTotals {
     /// "1.2M tokens", "$0.42"; a value that is zero is left out.
     var parts: [String] {
-        [tokens > 0 ? "\(tokens.formatted(.number.notation(.compactName))) tokens" : nil,
-         cost > 0 ? cost.formatted(.currency(code: "USD")) : nil].compactMap { $0 }
+        let locale = Config.usageLocale
+
+        return [tokens > 0 ? "\(tokens.formatted(.number.notation(.compactName).locale(locale))) tokens" : nil,
+                cost > 0 ? cost.formatted(.currency(code: "USD").locale(locale)) : nil].compactMap { $0 }
     }
 }
 
