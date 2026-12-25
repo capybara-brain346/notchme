@@ -59,9 +59,9 @@ export default function Home() {
       <div className="relative mx-auto max-w-6xl border-x">
         <main>
           <Hero />
-          <Themes />
           <Fleet />
           <Answers />
+          <Themes />
           <Privacy />
           <Faq />
           <Install />
