@@ -22,8 +22,12 @@ const eyeXs = [401, 557];
 const eyeY = 433;
 const centerX = 512;
 
-const happyEyes = eyeXs.map((x) => pixels([".XXX.", "X...X", "X...X"], x, eyeY + cell, cell)).join("");
 const spiral = ["XXXXX", "....X", "XXX.X", "X...X", "XXXXX"];
+
+/** One path per eye, left then right. The video mascot turns each eye on its own. */
+export const openEyes = [eyesPath.slice(0, eyesPath.indexOf("M570.2")), eyesPath.slice(eyesPath.indexOf("M570.2"))];
+export const happyEyes = eyeXs.map((x) => pixels([".XXX.", "X...X", "X...X"], x, eyeY + cell, cell));
+export const spiralEyes = eyeXs.map((x) => pixels(spiral, x, eyeY, cell));
 
 const heart = pixels([".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."], centerX - 3.5 * half, 380, half);
 const heartShine = pixels(["X"], centerX - 1.5 * half, 386.6, half);
@@ -36,12 +40,12 @@ const dizzyMouth = pixels(["X...X...X", ".X.X.X.X.", "..X...X.."], centerX - 4.5
 
 function Eyes({ reaction }: { reaction: Reaction | null }) {
   if (!reaction) return <path className="blink" d={eyesPath} fill="#ffffff" />;
-  if (reaction !== "dizzy") return <path d={happyEyes} fill="#ffffff" />;
+  if (reaction !== "dizzy") return <path d={happyEyes.join("")} fill="#ffffff" />;
 
-  return eyeXs.map((x) => <path key={x} className="dizzy" d={pixels(spiral, x, eyeY, cell)} fill="#ffffff" />);
+  return spiralEyes.map((path) => <path key={path} className="dizzy" d={path} fill="#ffffff" />);
 }
 
-function Extras({ reaction }: { reaction: Reaction | null }) {
+export function Extras({ reaction }: { reaction: Reaction | null }) {
   switch (reaction) {
     case "heart":
       return (
