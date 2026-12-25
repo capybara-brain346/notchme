@@ -21,8 +21,8 @@ const facts: { title: string; text: string; tint: string; art: ReactNode }[] = [
     ),
   },
   {
-    title: "Only your click answers",
-    text: "A request is answered only by a click on its own card.",
+    title: "Only you answer",
+    text: "A request is answered only by your click on its card, or your shortcut while the card is open.",
     tint: "bg-tint-green",
     art: (
       <>
@@ -48,7 +48,7 @@ const facts: { title: string; text: string; tint: string; art: ReactNode }[] = [
   },
   {
     title: "Your settings stay yours",
-    text: "Notchme backs up your agent settings first. Uninstall hooks removes only its own entries.",
+    text: "Notchme backs up your agent settings first. Uninstall hooks removes only its own entries and puts your Claude Code status line back.",
     tint: "bg-tint-red",
     art: (
       <>

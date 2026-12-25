@@ -64,12 +64,24 @@ const sections: { title: string; body: ReactNode }[] = [
             quit the App.
           </li>
           <li>
+            <strong>Session files of your agents.</strong> The App reads the session files and the local session database
+            that your agents keep on your Mac. It uses them to show session titles, models, limits, tokens and cost, and
+            to see if Codex reviews a request automatically. It also reads the git branch of the project folder. It does
+            not change these files, and it keeps the results in memory only.
+          </li>
+          <li>
+            <strong>Claude Code status line.</strong> Claude Code gives your limits and the cost of a session only to its
+            status line. The App puts notch-hook in front of your status line command to read them. notch-hook then runs
+            your own command with the same input.
+          </li>
+          <li>
             <strong>Agent settings.</strong> The App adds its hooks to the settings of your agents. Before it first
             changes an existing settings file, it saves a backup copy next to that file.
           </li>
           <li>
-            <strong>App files.</strong> The App keeps notch-hook (the program that your agents call), a local socket and
-            your preferences in your macOS user account. It can write technical errors to the macOS system log.
+            <strong>App files.</strong> The App keeps notch-hook (the program that your agents call), a local socket,
+            your preferences and a copy of your original Claude Code status line setting in your macOS user account. It
+            can write technical errors to the macOS system log.
           </li>
         </ul>
         <p>

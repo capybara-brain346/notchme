@@ -36,7 +36,7 @@ export const privacyPolicy = {
   path: "/privacy",
   description:
     "How Notchme handles your information: the app keeps your data on your Mac, and the website uses analytics without cookies.",
-  effectiveDate: "December 23, 2026",
+  effectiveDate: "December 25, 2026",
   controller: "Piyush Choudhari",
   contactEmail: "choudhari.piyush@gmail.com",
   /** The events retention of the PostHog project. Change both together. */
@@ -60,7 +60,7 @@ export const faq = [
   {
     question: "Which agents does Notchme support?",
     answer:
-      "Notchme supports Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode 2.x and Pi. It shows the sessions of all six in the notch. What you can answer there depends on the agent: Claude Code and OpenCode take permissions and questions from the notch, Codex takes permissions, and Pi takes them if you turn on Pi approvals. Gemini CLI and Antigravity CLI take answers only in the terminal.",
+      "Notchme supports Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode 2.x and Pi. It shows the sessions of all six in the notch. What you can answer there depends on the agent: Claude Code, Codex and OpenCode take permissions and questions from the notch, and Pi takes permissions if you turn on Pi approvals. Gemini CLI and Antigravity CLI take answers only in the terminal.",
   },
   {
     question: "Is Notchme free?",
@@ -74,7 +74,7 @@ export const faq = [
   {
     question: "Does Notchme send data anywhere?",
     answer:
-      "No. The app has no analytics and no crash reports. Your agents and Notchme talk through a local socket on your Mac. Sessions live in memory and are gone when you quit the app. Only this website uses analytics: PostHog counts visits and clicks, without cookies.",
+      "No. The app has no analytics and no crash reports. Your agents and Notchme talk on your Mac only. To show titles, activity, tokens and limits, Notchme reads the session files of your agents on your Mac. Sessions live in memory and are gone when you quit the app. Only this website uses analytics: PostHog counts visits and clicks, without cookies.",
   },
   {
     question: "What happens when Notchme is not running?",
@@ -87,6 +87,6 @@ export const faq = [
   {
     question: "How do I uninstall Notchme?",
     answer:
-      "Choose Uninstall hooks in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries from your agent settings.",
+      "Choose Uninstall hooks in the menu bar item, quit Notchme, then move the app to the Trash. Uninstall hooks removes only the Notchme entries from your agent settings, and puts your Claude Code status line back.",
   },
 ] as const;
