@@ -149,7 +149,8 @@ final class SocketServer {
             }
 
             let handler = self.handler
-            DispatchQueue.global().async { Self.serve(fd, handler) }
+            // Not a GCD queue: serve() holds its thread while a card waits, and GCD stops at 64 threads.
+            Thread.detachNewThread { Self.serve(fd, handler) }
         }
     }
 

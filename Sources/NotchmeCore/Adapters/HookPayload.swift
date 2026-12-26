@@ -130,7 +130,7 @@ enum HookPayload {
     }
 
     private static func oneLine(_ s: String) -> String {
-        let line = s.split(whereSeparator: \.isNewline).first.map(String.init) ?? s
+        let line = s.split(maxSplits: 1, whereSeparator: \.isNewline).first.map(String.init) ?? s
         let t = line.trimmingCharacters(in: .whitespaces)
 
         return t.count > Config.detailMaxLength ? String(t.prefix(Config.detailMaxLength)) + "…" : t
