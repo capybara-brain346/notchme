@@ -1,8 +1,8 @@
 #!/bin/bash
 # Black-box check of notch-hook against a fake Socket in a temp home, so the real app can run.
-set -u
+set -uo pipefail
 cd "$(dirname "$0")/.."
-swift build --product notch-hook 2>&1 | tail -3
+swift build --product notch-hook 2>&1 | tail -3 || exit 1
 HOOK="$(swift build --show-bin-path)/notch-hook"
 FIX='{"session_id":"s1","hook_event_name":"PreToolUse","tool_name":"Bash"}'
 fail() { echo "FAIL: $1"; exit 1; }
