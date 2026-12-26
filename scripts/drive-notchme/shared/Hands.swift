@@ -8,14 +8,25 @@ func mouse(_ type: CGEventType, _ point: CGPoint) {
 
 /// In steps, as a hand does, so that hover sees the pointer enter and leave.
 func movePointer(to end: CGPoint) {
-    let start = CGEvent(source: nil)?.location ?? end
+    glide(.mouseMoved, from: CGEvent(source: nil)?.location ?? end, to: end)
+}
+
+private func glide(_ type: CGEventType, from start: CGPoint, to end: CGPoint) {
     let steps = 15
 
     for i in 1...steps {
         let t = Double(i) / Double(steps)
-        mouse(.mouseMoved, CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t))
+        mouse(type, CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t))
         pause(0.01)
     }
+}
+
+private func expectOurs(at point: CGPoint, _ refusal: String) throws {
+    var hit: AXUIElement?
+    var owner: pid_t = 0
+    AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit)
+    if let hit { AXUIElementGetPid(hit, &owner) }
+    try expect(owner == appPid, refusal)
 }
 
 /// A click must never reach another app: check who owns the point first.
@@ -23,11 +34,7 @@ func click(_ what: String, at point: CGPoint) throws {
     movePointer(to: point)
     pause(0.2)
 
-    var hit: AXUIElement?
-    var owner: pid_t = 0
-    AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit)
-    if let hit { AXUIElementGetPid(hit, &owner) }
-    try expect(owner == appPid, "\"\(what)\" is covered by another app, no click sent")
+    try expectOurs(at: point, "\"\(what)\" is covered by another app, no click sent")
 
     mouse(.leftMouseDown, point)
     pause(0.05)
@@ -39,22 +46,12 @@ func drag(_ what: String, from start: CGPoint, to end: CGPoint, atEnd: () throws
     movePointer(to: start)
     pause(0.2)
 
-    var hit: AXUIElement?
-    var owner: pid_t = 0
-    AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(start.x), Float(start.y), &hit)
-    if let hit { AXUIElementGetPid(hit, &owner) }
-    try expect(owner == appPid, "\"\(what)\" is covered by another app, no drag sent")
+    try expectOurs(at: start, "\"\(what)\" is covered by another app, no drag sent")
 
     mouse(.leftMouseDown, start)
     pause(0.05)
 
-    let steps = 15
-
-    for i in 1...steps {
-        let t = Double(i) / Double(steps)
-        mouse(.leftMouseDragged, CGPoint(x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t))
-        pause(0.01)
-    }
+    glide(.leftMouseDragged, from: start, to: end)
 
     // Always releases: a held button would stay down after a failure.
     defer { mouse(.leftMouseUp, end) }
@@ -80,11 +77,7 @@ func scrollDown(at point: CGPoint) throws {
     movePointer(to: point)
     pause(0.2)
 
-    var hit: AXUIElement?
-    var owner: pid_t = 0
-    AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit)
-    if let hit { AXUIElementGetPid(hit, &owner) }
-    try expect(owner == appPid, "the box is covered by another app, no scroll sent")
+    try expectOurs(at: point, "the box is covered by another app, no scroll sent")
 
     CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -2000, wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap)
     pause(0.5)
@@ -106,4 +99,9 @@ func type(_ text: String) throws {
         }
         pause(0.02)
     }
+}
+
+func refuse(_ text: String) -> Never {
+    print(text)
+    exit(2)
 }

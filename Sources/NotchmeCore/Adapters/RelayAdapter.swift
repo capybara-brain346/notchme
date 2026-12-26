@@ -13,12 +13,10 @@ public struct RelayAdapter: Adapter {
     }
 
     public func event(from msg: HookMessage) -> Event? {
-        guard let session = HookPayload.session(msg), let kind = HookPayload.kinds[HookPayload.name(msg)] else { return nil }
+        guard var e = HookPayload.event(msg) else { return nil }
 
-        var e = HookPayload.base(msg, session, kind)
-
-        if kind == .permission, e.tool != "AskUserQuestion", let gate, !gate(e.tool ?? "", e.input) {
-            e = HookPayload.base(msg, session, .toolStart)
+        if e.kind == .permission, e.tool != "AskUserQuestion", let gate, !gate(e.tool ?? "", e.input) {
+            e = HookPayload.base(msg, e.session, .toolStart)
         }
 
         switch e.kind {

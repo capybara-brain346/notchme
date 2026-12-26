@@ -12,10 +12,7 @@ private func askQuestions(_ agent: Agent, _ questions: String) {
 
 /// What Claude received from its last AskUserQuestion call: question -> answer.
 private func answers(_ agent: Agent) -> [String: String] {
-    let found = transcript(agent).split(separator: "\n").compactMap { line -> [String: String]? in
-        let record = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
-        return (record?["toolUseResult"] as? [String: Any])?["answers"] as? [String: String]
-    }
+    let found = records(agent).compactMap { ($0["toolUseResult"] as? [String: Any])?["answers"] as? [String: String] }
     return found.last ?? [:]
 }
 
@@ -113,9 +110,7 @@ private func mode(_ agent: Agent) throws -> String {
     try agent.waitRow("working", 15)
     try agent.waitRow("done")
 
-    let found = transcript(agent).split(separator: "\n").compactMap { line -> String? in
-        (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["permissionMode"] as? String
-    }
+    let found = records(agent).compactMap { $0["permissionMode"] as? String }
     return found.last ?? "?"
 }
 

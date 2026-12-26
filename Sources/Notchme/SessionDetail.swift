@@ -36,7 +36,7 @@ struct SessionDetail: View {
     }
 
     @ViewBuilder private var progress: some View {
-        let tasks = session.tasks.flatMap { $0.total > 0 ? $0 : nil }
+        let tasks = session.tasks
         let result = session.result.flatMap { $0.isEmpty ? nil : $0 }
 
         MetaLine(session: session)

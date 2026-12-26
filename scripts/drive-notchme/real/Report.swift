@@ -3,12 +3,12 @@ import Foundation
 
 private(set) var failures = 0
 
-/// Runs one check. A pass is for every part of the expected result; `partial` names what was not checked.
+/// Runs one check. A pass is for every part of the expected result.
 @discardableResult
-func check(_ ids: String, partial: String? = nil, _ body: () throws -> Void) -> Bool {
+func check(_ ids: String, _ body: () throws -> Void) -> Bool {
     do {
         try body()
-        note(ids, partial == nil ? "PASS" : "PARTIAL", partial ?? "")
+        note(ids, "PASS", "")
         return true
     } catch {
         failures += 1

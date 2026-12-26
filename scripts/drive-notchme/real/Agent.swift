@@ -15,7 +15,6 @@ final class Agent {
     private(set) var pty: Pty!
     /// Titles that the agent gave the session, when they do not hold the marker.
     var titles: Set<String> = []
-    var readTitles: (Agent) -> Set<String> = { _ in [] }
     private var lastRead = Date.distantPast
 
     /// A new work folder that is its own git repository, so that the repository name is the marker.
@@ -37,7 +36,7 @@ final class Agent {
         guard Date().timeIntervalSince(lastRead) > 2 else { return }
 
         lastRead = Date()
-        titles.formUnion(readTitles(self))
+        titles.formUnion(claudeTitles(self))
     }
 
     func path(_ name: String) -> String { folder + "/" + name }
@@ -49,7 +48,7 @@ final class Agent {
     }
 }
 
-/// The output of a short command; used for git and for the OpenCode API.
+/// The output of a short command; used for git.
 func run(_ argv: [String], in folder: String? = nil) throws -> String {
     let process = Process()
     let output = Pipe()

@@ -8,8 +8,6 @@ let hookPath = ".build/debug/notch-hook"
 
 /// The real mode (real/). The installed app is under test: its hooks connect to its Socket.
 let installedAppPath = "/Applications/Notchme.app/Contents/MacOS/Notchme"
-let appDomain = "dev.notchme.app"              // UserDefaults domain of the installed app
-let piGateKey = "piGate"                       // Config.piGateKey
 let agentWait: TimeInterval = 120              // a model turn
 let exitWait: TimeInterval = 15
 let ptySize = (cols: UInt16(120), rows: UInt16(40))

@@ -17,9 +17,8 @@ enum Killer {
         guard let pid = session.process.pid, let start = session.process.pidStart else {
             return alert("Cannot kill", "No process id is known for this session.")
         }
-        guard startTime(of: pid) == start else {
-            return alert("Cannot kill", "Process \(pid) is gone or was reused by another program. Nothing was signaled.")
-        }
+        let gone = { alert("Cannot kill", "Process \(pid) is gone or was reused by another program. Nothing was signaled.") }
+        guard startTime(of: pid) == start else { return gone() }
 
         let name = Config.agent(session.source)?.name ?? session.source
         let a = NSAlert()
@@ -31,9 +30,7 @@ enum Killer {
         guard a.runModal() == .alertFirstButtonReturn else { return }
 
         // The dialog can stay open for minutes: check again right before signaling.
-        guard startTime(of: pid) == start else {
-            return alert("Cannot kill", "Process \(pid) is gone or was reused by another program. Nothing was signaled.")
-        }
+        guard startTime(of: pid) == start else { return gone() }
 
         Task {
             kill(pid, SIGTERM)

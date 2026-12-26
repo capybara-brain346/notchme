@@ -9,7 +9,6 @@ final class ThemeWatcher {
     private let status = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(Config.themeStatusPath)
     /// The bytes of the last read. The outer nil is "not read yet", the inner one "no file".
     private var last: Data??
-    private var timer: Timer?
     private var reported: [String] = []
     private(set) var hasError = false
     var onApply: () -> Void = {}
@@ -17,10 +16,10 @@ final class ThemeWatcher {
     func start() {
         check()
 
-        timer = Timer.scheduledTimer(withTimeInterval: Config.themePollInterval, repeats: true) { [weak self] _ in
+        let timer = Timer.scheduledTimer(withTimeInterval: Config.themePollInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.check() }
         }
-        timer?.tolerance = Config.themePollTolerance
+        timer.tolerance = Config.themePollTolerance
     }
 
     private func check() {

@@ -118,7 +118,7 @@ struct ClaudeAdapterTests {
         let stop = try #require(claude.event(from: message("claude", #"{"session_id":"s1","hook_event_name":"Stop","last_assistant_message":"All done."}"#)))
 
         #expect(todo.kind == .toolStart)
-        #expect(todo.tasks?.done == 1 && todo.tasks?.total == 3)
+        #expect(HookPayload.todos(todo.tool, todo.input)?.count == 3)
         #expect(stop.kind == .turnEnd)
         #expect(stop.result == "All done.")
     }

@@ -37,7 +37,7 @@ struct CodexAdapterTests {
         "hook_event_name":"PostToolUse","tool_name":"update_plan",
         "tool_input":{"plan":[{"step":"a","status":"completed"},{"step":"b","status":"pending"}]}
         """#))
-        #expect(plan.tasks.map { [$0.done, $0.total] } == [1, 2])
+        #expect(HookPayload.todos(plan.tool, plan.input)?.count == 2)
 
         #expect(codexEvent(#""hook_event_name":"SessionStart","source":"compact""#) == nil)
         #expect(codexEvent(#""hook_event_name":"PostModelRequest","status":"completed""#) == nil)

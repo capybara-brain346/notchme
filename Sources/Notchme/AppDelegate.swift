@@ -13,7 +13,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onUninstall: { [weak self] in self?.uninstall() }
     )
     private var server: SocketServer?
-    private var pruneTimer: Timer?
     private var installResults: [String: InstallResult] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -29,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.server = server
         openCode.start()
 
-        pruneTimer = Timer.scheduledTimer(withTimeInterval: Config.pruneInterval, repeats: true) { [weak self] _ in
+        Timer.scheduledTimer(withTimeInterval: Config.pruneInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.store.prune()
                 self?.repair()

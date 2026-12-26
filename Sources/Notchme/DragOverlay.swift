@@ -7,12 +7,15 @@ import NotchmeCore
 @MainActor
 final class DragOverlay {
     private let model = DragModel()
-    private let window = OverlayPanel()
+    private let window = NotchPanel()
 
     init() {
         let hostingView = NSHostingView(rootView: DragOverlayView(model: model))
         hostingView.sizingOptions = []
         window.contentView = hostingView
+        // One level over the NotchPanel.
+        window.level = NSWindow.Level(rawValue: window.level.rawValue + 1)
+        window.ignoresMouseEvents = true
     }
 
     /// Shows the zones and the chip at `mouse`, in screen coordinates. Takes the geometry each time: the screen can change.
@@ -47,26 +50,6 @@ final class DragOverlay {
 
         return edge
     }
-}
-
-private final class OverlayPanel: NSPanel {
-    init() {
-        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        // One level over the NotchPanel.
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3)
-        backgroundColor = .clear
-        isOpaque = false
-        hasShadow = false
-        hidesOnDeactivate = false
-        ignoresMouseEvents = true
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-    }
-
-    override var canBecomeKey: Bool { false }
-    override var canBecomeMain: Bool { false }
-
-    /// Without this AppKit pushes a borderless window below the menu bar.
-    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
 @MainActor
