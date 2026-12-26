@@ -14,7 +14,7 @@
 Run from the repository root:
 
 - `swift build` — build all targets
-- `swift test` — run unit tests (rerun once if it reports "plugin for module 'TestingMacros' not found")
+- `swift test` — run unit tests
 - `swift test --filter <Name>` — one test
 - `scripts/build-app.sh` — release build and ad-hoc signed `dist/Notchme.app`
 - `open dist/Notchme.app` / `pkill -x Notchme` — run and quit the app
