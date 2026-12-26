@@ -1,5 +1,5 @@
 const platform = "macOS 14 or later · Apple Silicon";
-const tagline = "The Mac notch app for your coding agents";
+const tagline = "A simpler way to interact with your agents on your Mac";
 // public/install.sh names the domain too: change both together.
 const url = "https://notchme.xyz";
 const githubUrl = "https://github.com/capybara-brain346/notchme";
