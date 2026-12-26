@@ -12,7 +12,7 @@ export function Fleet() {
   const { sessions } = useDemo();
 
   return (
-    <Section id="fleet" title="See every agent at a glance.">
+    <Section id="fleet" title="See all your coding agent sessions at a glance.">
       <div className="mt-12 overflow-hidden rounded-[20px] border bg-white">
         <MacMenuBar />
 

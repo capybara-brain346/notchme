@@ -1,5 +1,5 @@
 const platform = "macOS 14 or later · Apple Silicon";
-const tagline = "A simpler way to interact with your agents on your Mac";
+const tagline = "The Mac notch app for your coding agents";
 // public/install.sh names the domain too: change both together.
 const url = "https://notchme.xyz";
 const githubUrl = "https://github.com/capybara-brain346/notchme";
@@ -11,9 +11,9 @@ export const siteConfig = {
   name: "Notchme",
   url,
   tagline,
-  title: "Notchme - A simpler way to interact with your agents on Mac",
+  title: "Notchme: Free Mac Notch App for Claude Code, Codex and More",
   description:
-    "See your agent sessions in the notch of your Mac. Approve permissions and plans and answer questions without the terminal. Free, for macOS 14 or later.",
+    "See your Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode and Pi sessions in your Mac notch. Answer there if the agent allows it. Free.",
   /** First paragraph of the page: it says what the app is, for search engines and AI answers. */
   intro:
     "Notchme is a free macOS app that shows your agent sessions in the notch of your Mac. Approve permissions, answer questions and approve plans without leaving what you do.",
@@ -85,6 +85,21 @@ export const faq: FaqEntry[] = [
     question: "Which agents does Notchme support?",
     answer:
       "Notchme supports Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode 2.x and Pi. It shows the sessions of all six in the notch. What you can answer there depends on the agent: Claude Code, Codex and OpenCode take permissions and questions from the notch, and Pi takes permissions if you turn on Pi approvals. Gemini CLI and Antigravity CLI take answers only in the terminal.",
+  },
+  {
+    question: "How do I know when a coding agent needs me?",
+    answer:
+      "The icons and counts in the notch show which session needs you. When an agent asks for a permission, asks a question or proposes a plan, the panel opens. You answer there, or in the terminal if the agent takes answers only there. Antigravity CLI is the exception: it does not tell Notchme about its permission prompts.",
+  },
+  {
+    question: "Can I see the usage limits of my coding agents?",
+    answer:
+      "Yes, for Claude Code in terminal sessions and for Codex: Notchme shows the percent used of the 5-hour and 7-day limits. It also shows the tokens of Claude Code, Codex, OpenCode and Pi. It shows no usage for Gemini CLI and Antigravity CLI.",
+  },
+  {
+    question: "Is Notchme like Dynamic Island for Mac?",
+    answer:
+      "Yes, but only for coding agents. Notchme shows live sessions in the notch and opens when an agent needs you. It does not show music, calls or timers.",
   },
   {
     question: "Is Notchme free?",
