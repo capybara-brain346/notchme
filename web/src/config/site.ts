@@ -11,7 +11,7 @@ export const siteConfig = {
   name: "Notchme",
   url,
   tagline,
-  title: "Notchme: Free Mac Notch App for Claude Code, Codex and More",
+  title: "Notchme - A simpler way to interact with your agents on Mac",
   description:
     "See your Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode and Pi sessions in your Mac notch. Answer there if the agent allows it. Free.",
   /** First paragraph of the page: it says what the app is, for search engines and AI answers. */
