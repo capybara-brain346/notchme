@@ -72,10 +72,15 @@ function closePanel() {
   set({ held: false, hovering: false, selected: null });
 }
 
+/** All sessions, with this one put back if the visitor cleared it. */
+function withSession(id: keyof typeof sessions) {
+  return state.sessions.some((s) => s.id === id) ? state.sessions : [...state.sessions, sessions[id]];
+}
+
 function arrive(id: RequestId) {
   const { session } = requests[id];
   const old = state.request && sessions[requests[state.request].session];
-  const known = state.sessions.some((s) => s.id === session) ? state.sessions : [...state.sessions, sessions[session]];
+  const known = withSession(session);
   const rest = old ? patch(known, old.id, old) : known;
 
   set(
@@ -133,7 +138,10 @@ export const demo = {
   tryRequest: own(arrive),
   answer: own(answer),
 
-  tryControl: own(() => set({ selected: demoConfig.controlSession, held: true })),
+  tryControl: own(() => {
+    const id = demoConfig.controlSession;
+    set({ sessions: withSession(id), selected: id, held: true }, true);
+  }),
 
   toggle: own(() => {
     if (state.held) return closePanel();
