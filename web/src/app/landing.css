@@ -159,7 +159,6 @@ details[open] summary svg {
 
   .status-spin {
     animation: status-spin 1s linear infinite;
-    transform-origin: 12px 12px;
   }
 
   .strip {
