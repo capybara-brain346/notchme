@@ -14,7 +14,8 @@
 Run from the repository root:
 
 - `swift build` — build all targets
-- `swift test` — run unit tests- `swift test --filter <Name>` — one test
+- `swift test` — run unit tests
+- `swift test --filter <Name>` — one test
 - `scripts/build-app.sh` — release build and ad-hoc signed `dist/Notchme.app`
 - `open dist/Notchme.app` / `pkill -x Notchme` — run and quit the app
 - No linter. No Xcode: SwiftUI `@State` is a macro this toolchain lacks, so use `LocalState`.
