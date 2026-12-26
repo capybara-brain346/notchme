@@ -19,7 +19,9 @@ public struct Session: Identifiable, Sendable {
         didSet { endedAt = isRunning ? nil : endedAt ?? updatedAt }
     }
     public var nowDoing: String?            // "npm test" for Bash, else "Edit: auth.ts"
-    public var tasks: (done: Int, total: Int)?
+    public var tasks: (done: Int, total: Int)? {
+        activity.tasks.isEmpty ? nil : (activity.tasks.filter(\.isDone).count, activity.tasks.count)
+    }
     public var result: String?              // last assistant message
     public var stopRequestedAt: Date?       // a stop is asked and holds until the next turn
     public let startedAt: Date              // first event seen
@@ -38,7 +40,6 @@ public struct Session: Identifiable, Sendable {
 public struct PendingRequest: Identifiable {
     public let id: UUID
     public let event: Event
-    public let createdAt: Date
     let respond: (JSON?) -> Void
 }
 
@@ -99,13 +100,9 @@ public final class Store: ObservableObject {
         }
 
         s.updatedAt = now()
-        if let t = e.tasks { s.tasks = t }
-        if e.cleared { (s.activity, s.tasks) = (SessionActivity(), nil) }
+        if e.cleared { s.activity = SessionActivity() }
 
-        let listed = s.activity.tasks
         s.activity.record(e, doing: e.tool == nil ? nil : activity(e), at: now())
-        // Claude's Task tools send no whole list: the counts come from ours.
-        if s.activity.tasks != listed { s.tasks = (s.activity.tasks.filter(\.isDone).count, s.activity.tasks.count) }
 
         // A stop refuses every tool call and request until the next turn, parallel ones too.
         // A passive request that the Adapter cannot refuse still shows: the agent waits in its terminal.
@@ -179,11 +176,11 @@ public final class Store: ObservableObject {
 
             guard e.canAnswer else {
                 respond(nil)
-                requests.append(PendingRequest(id: id, event: e, createdAt: now()) { _ in })
+                requests.append(PendingRequest(id: id, event: e) { _ in })
                 return nil
             }
 
-            requests.append(PendingRequest(id: id, event: e, createdAt: now(), respond: respond))
+            requests.append(PendingRequest(id: id, event: e, respond: respond))
             return id
 
         // All return above.
@@ -303,7 +300,7 @@ public final class Store: ObservableObject {
             return nil
         }
 
-        let listener = PendingRequest(id: UUID(), event: e, createdAt: now(), respond: respond)
+        let listener = PendingRequest(id: UUID(), event: e, respond: respond)
         stopListeners[e.session] = listener
 
         return listener.id

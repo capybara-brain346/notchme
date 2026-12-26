@@ -218,11 +218,6 @@ let scenarios: [(name: String, run: (String) throws -> Void)] = [
 
 // MARK: Main
 
-func refuse(_ text: String) -> Never {
-    print(text)
-    exit(2)
-}
-
 setvbuf(stdout, nil, _IOLBF, 0)
 
 let names = Array(CommandLine.arguments.dropFirst())

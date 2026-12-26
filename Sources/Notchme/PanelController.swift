@@ -14,7 +14,6 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
 final class PanelController {
     private let panel = NotchPanel()
     private let ui = PanelUI()
-    private var screenObserver: NSObjectProtocol?
     private var contentSize = CGSize.zero
 
     /// Where the content is, in screen coordinates: top centered on the notch, or at the middle of a side edge.
@@ -42,7 +41,7 @@ final class PanelController {
         ui.notices = notices
 
         // NSScreen.screens lags behind this notification, so read it again a moment later.
-        screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(Config.screenChangeDelay))
                 guard let self else { return }

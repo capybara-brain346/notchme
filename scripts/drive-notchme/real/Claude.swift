@@ -5,7 +5,6 @@ func startClaude(named: Bool = true, mode: String = "default") throws -> Agent {
     let agent = try Agent()
     var argv = ["claude", "--model", claudeModel, "--permission-mode", mode, "--settings", claudeSettings]
     if named { argv += ["--name", agent.marker] }
-    agent.readTitles = { claudeTitles($0) }
     try agent.start(argv)
 
     var asked = false
@@ -45,13 +44,12 @@ func transcript(_ agent: Agent) -> String {
     return files.filter { $0.hasSuffix(".jsonl") }.compactMap { try? String(contentsOfFile: dir + "/" + $0, encoding: .utf8) }.joined()
 }
 
+func records(_ agent: Agent) -> [[String: Any]] {
+    transcript(agent).split(separator: "\n").compactMap { (try? JSONSerialization.jsonObject(with: Data($0.utf8))) as? [String: Any] }
+}
+
 func claudeTitles(_ agent: Agent) -> Set<String> {
-    let text = transcript(agent)
-    let found = ["aiTitle", "customTitle"].flatMap { key in
-        text.split(separator: "\n").compactMap { line -> String? in
-            (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?[key] as? String
-        }
-    }
+    let found = records(agent).flatMap { record in ["aiTitle", "customTitle"].compactMap { record[$0] as? String } }
     return Set(found)
 }
 

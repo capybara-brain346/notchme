@@ -1,4 +1,4 @@
-// Real mode: runs real agent sessions (claude, agy, opencode, pi) in pseudo terminals against the installed,
+// Real mode: runs real agent sessions (claude) in pseudo terminals against the installed,
 // running Notchme, and reads and presses its Panel through accessibility. It never quits Notchme.
 //   scripts/drive-notchme.sh real [flow ...]
 // It uses your accounts (a few short turns), needs the Accessibility and Screen Recording permissions, and moves the
@@ -11,49 +11,15 @@ let flows: [(name: String, run: () throws -> Void)] = [
     ("claude-stop", claudeStop), ("claude-sessions", claudeSessions), ("claude-tools", claudeTools),
 ]
 
-// MARK: piGate, pointer and processes come back on each way out
-
-let gateFile = ".build/drive-notchme-real/piGate.saved"
-
-func setPiGate(_ value: String?) {
-    CFPreferencesSetAppValue(piGateKey as CFString, value as CFString?, appDomain as CFString)
-    CFPreferencesAppSynchronize(appDomain as CFString)
-    pause(1)        // the app reads it through cfprefsd
-}
-
-func piGate() -> String? {
-    CFPreferencesAppSynchronize(appDomain as CFString)
-    return CFPreferencesCopyAppValue(piGateKey as CFString, appDomain as CFString) as? String
-}
-
-/// The file outlives a crash of this script: the next run restores from it.
-func savePiGate() throws {
-    if !FileManager.default.fileExists(atPath: gateFile) {
-        try (piGate() ?? "").write(toFile: gateFile, atomically: true, encoding: .utf8)
-    }
-}
-
-func restorePiGate() {
-    guard let saved = try? String(contentsOfFile: gateFile, encoding: .utf8) else { return }
-
-    setPiGate(saved.isEmpty ? nil : saved)
-    try? FileManager.default.removeItem(atPath: gateFile)
-    print("piGate restored to \(piGate() ?? "unset")")
-}
+// MARK: pointer and processes come back on each way out
 
 func cleanUp() {
     closePanel()
     started.forEach { $0.pty.stop() }
-    restorePiGate()
     restorePointer()
 }
 
 // MARK: Main
-
-func refuse(_ text: String) -> Never {
-    print(text)
-    exit(2)
-}
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
@@ -73,7 +39,6 @@ try FileManager.default.createDirectory(atPath: workRoot, withIntermediateDirect
 if !FileManager.default.fileExists(atPath: "\(captureDir)/results.txt") {
     FileManager.default.createFile(atPath: "\(captureDir)/results.txt", contents: nil)
 }
-restorePiGate()
 
 signal(SIGINT, SIG_IGN)
 signal(SIGTERM, SIG_IGN)

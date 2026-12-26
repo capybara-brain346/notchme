@@ -100,7 +100,8 @@ enum Theme {
     // MARK: Fonts
 
     /// Registers the bundled fonts for this process.
-    static func registerFonts(in folder: URL? = Bundle.main.resourceURL?.appendingPathComponent(Config.fontsFolder)) {
+    static func registerFonts() {
+        let folder = Bundle.main.resourceURL?.appendingPathComponent(Config.fontsFolder)
         guard let folder, let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
 
         for file in files where file.pathExtension == "woff2" {

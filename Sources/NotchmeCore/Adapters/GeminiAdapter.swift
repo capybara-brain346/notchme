@@ -3,11 +3,9 @@ public struct GeminiAdapter: Adapter {
     public let source = "gemini"
 
     public func event(from msg: HookMessage) -> Event? {
-        guard let session = HookPayload.session(msg), let kind = HookPayload.kinds[HookPayload.name(msg)] else { return nil }
+        guard var e = HookPayload.event(msg) else { return nil }
 
-        var e = HookPayload.base(msg, session, kind)
-
-        switch kind {
+        switch e.kind {
         case .toolStart where e.tool == "ask_user":
             (e.kind, e.canAnswer) = (.question, false)
             e.questions = HookPayload.questions(e.input)

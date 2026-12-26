@@ -5,13 +5,11 @@ public struct ClaudeAdapter: Adapter {
     public let source = "claude"
 
     public func event(from msg: HookMessage) -> Event? {
-        guard let session = HookPayload.session(msg), let kind = HookPayload.kinds[HookPayload.name(msg)] else { return nil }
-
-        var e = HookPayload.base(msg, session, kind)
+        guard var e = HookPayload.event(msg) else { return nil }
         // Only Claude transcripts hold titles.
         e.transcript = msg.payload.first("transcript_path")
 
-        switch kind {
+        switch e.kind {
         case .sessionStart:
             // Compaction happens in the middle of a turn.
             if msg.payload.first("source") == "compact" { return nil }

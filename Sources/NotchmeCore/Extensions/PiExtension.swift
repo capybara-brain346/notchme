@@ -2,7 +2,35 @@ import Foundation
 
 /// The Pi extension that the Installer writes: it tells the app what Pi does, and holds a tool call while the user decides.
 enum PiExtension {
-    static let source = ExtensionSource.header(source: "pi") + "\n\n" + #"""
+    static let source = #"""
+    \#(Config.fileMarker)
+    import { execFile } from "node:child_process";
+
+    const HOOK = \#(literal(Config.hookPath.path));
+
+    function hook(name, payload, { block = false, signal } = {}) {
+      return new Promise((resolve) => {
+        const args = ["--source", "pi", "--pid", String(process.pid)];
+        if (block) args.push("--block");
+
+        try {
+          const child = execFile(HOOK, args, { signal }, (error, stdout, stderr) => {
+            let reply = null;
+            try { reply = JSON.parse(stdout); } catch {}
+
+            // Only a notch-hook that is not there means that Notchme is not there.
+            const died = error !== null && !["ENOENT", "EACCES"].includes(error.code);
+            resolve({ reply, lost: died || String(stderr).includes("no reply") });
+          });
+
+          child.stdin.on("error", () => {});
+          child.stdin.end(JSON.stringify({ hook_event_name: name, ...payload }));
+        } catch {
+          resolve({ reply: null, lost: true });
+        }
+      });
+    }
+
     const DENIED = { block: true, reason: \#(literal(Config.denyReason)), terminate: true };
     const STOPPED = { block: true, reason: \#(literal(Config.stopReason)), terminate: true };
     const UNASKED = { block: true, reason: \#(literal(Config.piUnaskedReason)) };

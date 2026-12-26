@@ -20,7 +20,7 @@ final class ReplyChannel: @unchecked Sendable {
         self.init { reply in
             guard var line = try? JSONEncoder().encode(HookReply(stdout: reply)) else { return }
             line.append(0x0A)
-            Socket.writeAll(fd, line)
+            writeAll(fd, line)
             shutdown(fd, SHUT_WR)  // EOF now: notch-hook reads to EOF, so it must not wait for the serve loop to close
         }
     }
@@ -52,29 +52,23 @@ final class ReplyChannel: @unchecked Sendable {
     }
 }
 
-enum Socket {
-    @discardableResult
-    static func writeAll(_ fd: Int32, _ data: Data) -> Bool {
-        var off = 0
+private func writeAll(_ fd: Int32, _ data: Data) {
+    var off = 0
 
-        while off < data.count {
-            let n = data.withUnsafeBytes { write(fd, $0.baseAddress! + off, data.count - off) }
-            if n <= 0 { return false }
-            off += n
-        }
-
-        return true
+    while off < data.count {
+        let n = data.withUnsafeBytes { write(fd, $0.baseAddress! + off, data.count - off) }
+        if n <= 0 { return }
+        off += n
     }
 }
 
 /// POSIX AF_UNIX listener. One short-lived connection per notch-hook run.
 final class SocketServer {
-    private let path: String
+    private let path = Config.socketPath
     private let handler: @MainActor (HookMessage, ReplyChannel) -> Void
     private var listener: DispatchSourceRead?
 
-    init(path: String = Config.socketPath, handler: @escaping @MainActor (HookMessage, ReplyChannel) -> Void) {
-        self.path = path
+    init(handler: @escaping @MainActor (HookMessage, ReplyChannel) -> Void) {
         self.handler = handler
     }
 

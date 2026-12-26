@@ -73,7 +73,6 @@ public struct Event: Sendable {
     public var input: JSON?                 // raw tool input, echoed back in replies
     public var changes: [Change] = []       // kind == .permission: the text of an edit; `detail` holds the other fields
     public var questions: [Question]        // kind == .question
-    public var tasks: (done: Int, total: Int)?
     public var result: String?              // last assistant message, on turnEnd
     public var agent: String? = nil         // subagent id; nil on the main thread
     public var agentType: String? = nil     // "Explore"
@@ -90,10 +89,10 @@ public struct Event: Sendable {
 
     public init(session: String, source: String, kind: EventKind, tool: String? = nil, detail: String? = nil,
                 cwd: String? = nil, process: AgentProcess = AgentProcess(), input: JSON? = nil,
-                questions: [Question] = [], tasks: (done: Int, total: Int)? = nil, result: String? = nil) {
+                questions: [Question] = [], result: String? = nil) {
         self.session = session; self.source = source; self.kind = kind; self.tool = tool; self.detail = detail
         self.cwd = cwd; self.process = process; self.input = input; self.questions = questions
-        self.tasks = tasks; self.result = result
+        self.result = result
     }
 
     /// permission / question / plan wait for a user Decision on the open connection.

@@ -33,6 +33,13 @@ enum HookPayload {
         msg.payload.first("session_id").map { "\(msg.source):\($0)" }
     }
 
+    /// nil without a session id or a known event name.
+    static func event(_ msg: HookMessage) -> Event? {
+        guard let session = session(msg), let kind = kinds[name(msg)] else { return nil }
+
+        return base(msg, session, kind)
+    }
+
     /// The Event fields read the same way for every kind. Callers adjust kind, detail and questions.
     static func base(_ msg: HookMessage, _ session: String, _ kind: EventKind) -> Event {
         let p = msg.payload
@@ -44,7 +51,7 @@ enum HookPayload {
         var e = Event(
             session: session, source: msg.source, kind: kind, tool: tool, detail: detail(kind, p, shown), cwd: p.first("cwd"),
             process: AgentProcess(pid: msg.pid, pidStart: msg.pid_start),
-            input: input, tasks: tasks(tool, input),
+            input: input,
             result: kind == .turnEnd ? p.first("last_assistant_message", "prompt_response") : nil
         )
         e.agent = p.first("agent_id")
@@ -79,12 +86,6 @@ enum HookPayload {
     }
 
     // MARK: Fields
-
-    private static func tasks(_ tool: String?, _ input: JSON?) -> (done: Int, total: Int)? {
-        guard let todos = todos(tool, input) else { return nil }
-
-        return (todos.filter { $0["status"]?.string == "completed" }.count, todos.count)
-    }
 
     private static func detail(_ kind: EventKind, _ p: JSON, _ input: JSON?) -> String? {
         switch kind {
