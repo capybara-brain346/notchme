@@ -13,7 +13,7 @@ const shapes: Record<SessionState, ReactNode> = {
   working: (
     <>
       <circle cx="12" cy="12" r="9.8" stroke="var(--status-working)" strokeOpacity="0.3" />
-      <path className="status-spin" d="M12 2.2A9.8 9.8 0 1 1 2.2 12" stroke="var(--status-working)" />
+      <path d="M12 2.2A9.8 9.8 0 1 1 2.2 12" stroke="var(--status-working)" />
     </>
   ),
   done: (
@@ -36,21 +36,26 @@ const shapes: Record<SessionState, ReactNode> = {
   ),
 };
 
-/** The icon is 1em: set its size with a text size class. */
+/**
+ * The icon is 1em: set its size with a text size class.
+ * The span spins, not the SVG: an animation in an SVG does a layout of the page for each frame.
+ */
 export function StatusIcon({ state, className }: { state: SessionState; className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      role="img"
-      aria-label={stateLabels[state]}
-      className={cn("size-[1em] shrink-0", className)}
-    >
-      {shapes[state]}
-    </svg>
+    <span className={cn("block size-[1em] shrink-0", state === "working" && "status-spin", className)}>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        role="img"
+        aria-label={stateLabels[state]}
+        className="size-full"
+      >
+        {shapes[state]}
+      </svg>
+    </span>
   );
 }
 

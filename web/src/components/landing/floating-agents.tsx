@@ -10,20 +10,16 @@ const bubbleSides = { left: "left-0", center: "left-1/2 -translate-x-1/2", right
 
 type WaveProps = { crest: number; top: number; height: number; color: string; motion?: string };
 
-/** One wave, two pages wide. The `sea` animation moves it by one page, so the loop has no seam. */
+/** One wave, two pages wide. The `sea` animation moves it by one page, so the loop has no seam. The div moves, as in StatusIcon. */
 function Wave({ crest, top, height, color, motion }: WaveProps) {
   const swell = `q150 -${crest} 300 0t300 0`;
 
   return (
-    <svg
-      viewBox="0 0 2400 200"
-      preserveAspectRatio="none"
-      aria-hidden
-      className={cn("sea absolute bottom-0 left-0 w-[200%] max-w-none", motion)}
-      style={{ height }}
-    >
-      <path d={`M0 ${top}${swell.repeat(4)}V200H0Z`} className={color} />
-    </svg>
+    <div className={cn("sea absolute bottom-0 left-0 w-[200%]", motion)} style={{ height }}>
+      <svg viewBox="0 0 2400 200" preserveAspectRatio="none" aria-hidden className="size-full">
+        <path d={`M0 ${top}${swell.repeat(4)}V200H0Z`} className={color} />
+      </svg>
+    </div>
   );
 }
 
