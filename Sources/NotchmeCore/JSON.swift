@@ -59,7 +59,7 @@ public enum JSON: Codable, Equatable, Sendable {
     }
 
     public var int: Int? {
-        if case .number(let n) = self { return Int(n) }
+        if case .number(let n) = self { return Int(exactly: n.rounded(.towardZero)) }
         return nil
     }
 

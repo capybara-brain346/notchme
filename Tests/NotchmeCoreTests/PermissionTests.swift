@@ -53,7 +53,17 @@ struct EditDiffTests {
 struct VisibleTextTests {
     @Test func hiddenAndDirectionCharactersShowAsEscapes() {
         #expect(visibleText("ls \u{202E}txt.sh\r\u{200B}\n\tok \u{1B}") == "ls \\u{202E}txt.sh\\u{D}\\u{200B}\n\tok \\u{1B}")
-        #expect(visibleText("👨\u{200D}👩 é") == "👨\u{200D}👩 é")
+        #expect(visibleText("👨\u{200D}👩 é ❤\u{FE0F}") == "👨\u{200D}👩 é ❤\u{FE0F}")
+
+        for hidden in ["AD", "2028", "2061", "2064", "3164", "E0041", "E0100"] {
+            let scalar = Unicode.Scalar(UInt32(hidden, radix: 16)!)!
+            #expect(visibleText("a\(scalar)b") == "a\\u{\(hidden)}b")
+        }
+    }
+
+    @Test func aNumberThatIsTooLargeIsNoInteger() {
+        #expect(JSON.number(1e300).int == nil)
+        #expect(JSON.number(1.9).int == 1)
     }
 }
 
