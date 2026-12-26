@@ -62,7 +62,7 @@ struct UsageView: View {
 
         for window in LimitWindow.allCases {
             guard let reading = usage.snapshot.limits[source]?[window] else { continue }
-            guard let used = reading.percent(at: now).map({ Int($0.rounded()) }) else {
+            guard let used = reading.percent(at: now).flatMap({ Int(exactly: $0.rounded()) }) else {
                 parts.append(AttributedString("\(window.label) unknown"))
                 continue
             }
