@@ -1,8 +1,8 @@
 #!/bin/bash
 # Black-box check of notch-hook --statusline in a temp home, so the real app can run.
-set -u
+set -uo pipefail
 cd "$(dirname "$0")/.."
-swift build --product notch-hook 2>&1 | tail -3
+swift build --product notch-hook 2>&1 | tail -3 || exit 1
 HOOK="$(swift build --show-bin-path)/notch-hook"
 fail() { echo "FAIL: $1"; exit 1; }
 now() { python3 -c 'import time;print(time.time())'; }
@@ -72,6 +72,7 @@ original 'sleep 31.5 | cat; echo end'
 "$HOOK" --statusline < "$TMP/in" > "$TMP/out" &
 PID=$!
 sleep 1
+pgrep -f "sleep 31.5" >/dev/null || fail "(d) the command did not start"
 kill -TERM $PID; wait $PID 2>/dev/null
 sleep 0.5
 ! pgrep -f "sleep 31.5" >/dev/null || fail "(d) orphan process"

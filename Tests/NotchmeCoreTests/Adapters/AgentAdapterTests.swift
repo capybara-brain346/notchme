@@ -50,7 +50,11 @@ struct CodexAdapterTests {
         #expect(codex.reply(.release, to: stop) == nil)
         #expect(codexEvent(#""hook_event_name":"SubagentStop""#) == nil)
 
-        guard case .hooks(let events, _) = Config.installSpecs.first(where: { $0.source == "codex" })?.format else { return }
+        guard case .hooks(let events, _) = Config.installSpecs.first(where: { $0.source == "codex" })?.format else {
+            Issue.record("expected hooks for codex")
+            return
+        }
+
         #expect(events.contains { $0.name == "SubagentStop" && !$0.blocks })
     }
 
