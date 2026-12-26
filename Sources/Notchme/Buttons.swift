@@ -67,9 +67,15 @@ struct RowActions: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            // The Kill button appears with time, so re-evaluate once a second.
-            TimelineView(.periodic(from: .now, by: 1)) { _ in stopOrKill }
-                .frame(width: Config.rowActionSize, height: Config.rowActionSize)
+            Group {
+                // After a Stop, the Kill button appears with time, so re-evaluate once a second.
+                if session.stopRequestedAt != nil {
+                    TimelineView(.everySecond) { _ in stopOrKill }
+                } else {
+                    stopOrKill
+                }
+            }
+            .frame(width: Config.rowActionSize, height: Config.rowActionSize)
 
             button("Clear \(name)", "xmark") {
                 store.remove(session.id)

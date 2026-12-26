@@ -119,7 +119,7 @@ struct SessionRow: View {
     }
 
     private var age: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.everySecond) { context in
             // From 1 s: zero would show as "0h 0m 0s".
             Text(Duration.seconds(Int(max(1, session.runTime(at: context.date))))
                 .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2,

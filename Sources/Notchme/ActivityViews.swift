@@ -84,7 +84,7 @@ struct SubagentList: View {
 
             Spacer(minLength: 0)
 
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            TimelineView(.everySecond) { context in
                 // From 1 s, as the age of a row.
                 Text(Duration.seconds(Int(max(1, (agent.endedAt ?? context.date).timeIntervalSince(agent.startedAt))))
                     .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2)))
