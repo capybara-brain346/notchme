@@ -4,8 +4,9 @@ public func visibleText(_ text: String) -> String {
     var out = String.UnicodeScalarView()
 
     for scalar in text.unicodeScalars {
-        let hidden = scalar.properties.generalCategory == .control && scalar != "\n" && scalar != "\t"
-            || Config.hiddenScalars.contains { $0.contains(scalar.value) }
+        let hidden = [.control, .lineSeparator, .paragraphSeparator].contains(scalar.properties.generalCategory)
+            && scalar != "\n" && scalar != "\t"
+            || scalar.properties.isDefaultIgnorableCodePoint && !Config.joiningScalars.contains { $0.contains(scalar.value) }
 
         if hidden {
             out.append(contentsOf: "\\u{\(String(scalar.value, radix: 16, uppercase: true))}".unicodeScalars)

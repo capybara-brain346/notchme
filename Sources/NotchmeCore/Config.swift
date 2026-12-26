@@ -81,10 +81,8 @@ public enum Config {
     /// Tools whose text shows as a diff on the permission card.
     public static let editTools: Set<String> = ["Edit", "MultiEdit", "Write", "NotebookEdit"]
 
-    /// A card shows these as escapes, like control characters: they are invisible or change the text direction.
-    public static let hiddenScalars: [ClosedRange<UInt32>] = [
-        0x061C...0x061C, 0x200B...0x200B, 0x200E...0x200F, 0x202A...0x202E, 0x2060...0x2060, 0x2066...0x2069, 0xFEFF...0xFEFF,
-    ]
+    /// Invisible characters that a card does not show as escapes: emoji and some scripts need these joiners and variants.
+    public static let joiningScalars: [ClosedRange<UInt32>] = [0x200C...0x200D, 0xFE00...0xFE0F]
 
     /// Shortcuts of the shown permission card. Control-Option: the Panel opens by itself,
     /// so a shortcut like Cmd-A would allow a command while the user types.
