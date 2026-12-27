@@ -1,3 +1,4 @@
+import { articlePath, articles } from "@/config/articles";
 import { privacyPolicy, siteConfig } from "@/config/site";
 import { LogoMark } from "./logo";
 
@@ -6,6 +7,7 @@ const links = [
   { label: "GitHub", href: siteConfig.githubUrl },
   { label: "Releases", href: siteConfig.releasesUrl },
   { label: "FAQ", href: "/#faq" },
+  { label: "Guides", href: articlePath(articles[0]) },
   { label: "Privacy", href: privacyPolicy.path },
 ];
 
