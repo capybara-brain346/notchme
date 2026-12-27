@@ -44,7 +44,7 @@ To install a beta, give its tag:
 curl -fsSL https://notchme.xyz/install.sh | sh -s v0.1.0-beta.1
 ```
 
-On each start, Notchme adds its hooks to the agents that it finds on your Mac, and the theme skill for them. While it runs, it checks them each minute. It adds the hooks of a new agent, and puts back a hook that another program removed. **Uninstall hooks** stops this. Start a new session, and it shows in the notch.
+On each start, Notchme adds its hooks to the agents that it finds on your Mac. It asks if you want the [theme](#themes) skill. If you click **Yes**, you then select the agents that get it and click **Install Selected**. If you click **No** or do not select an agent, Notchme removes the skill that an older version added for it. **Reinstall hooks** asks again. While Notchme runs, it checks the hooks each minute. It does not ask then: the question for a new agent shows at the next start. It adds the hooks of a new agent, and puts back a hook that another program removed. **Uninstall hooks** stops this. Start a new session, and it shows in the notch.
 
 Claude Code gives its limits only to a status line. Notchme puts `notch-hook` in front of yours in `~/.claude/settings.json`: it reads the limits, then runs your command, so your status line looks the same. Your original is saved in `~/Library/Application Support/Notchme/statusline.json`, and **Uninstall hooks** puts it back.
 
@@ -57,21 +57,21 @@ At the end, the install command lists what it finds on your disk.
 | `/Applications/Notchme.app` (or `~/Applications`) | The app |
 | `~/Library/Application Support/Notchme/` | `notch-hook`, its socket `notch.sock` and `statusline.json` (your own Claude Code status line) |
 | `~/.claude/settings.json` | Claude Code hooks and status line |
-| `~/.agents/skills/notchme-theme/SKILL.md` | Skill for [themes](#themes), for all agents except Claude Code |
-| `~/.claude/skills/notchme-theme/SKILL.md` | The same skill for Claude Code, which does not read `~/.agents` |
+| `~/.agents/skills/notchme-theme/SKILL.md` | Skill for [themes](#themes), for all agents except Claude Code. Only if you select it |
+| `~/.claude/skills/notchme-theme/SKILL.md` | The same skill for Claude Code, which does not read `~/.agents`. Only if you select it |
 | `~/.codex/hooks.json` | Codex hooks |
 | `~/.gemini/settings.json` | Gemini CLI hooks |
 | `~/.gemini/config/hooks.json` | Antigravity CLI hooks |
 | `~/.pi/agent/extensions/notchme/index.ts` | Pi extension |
-| `~/Library/Preferences/dev.notchme.app.plist` | Your choices: the edge of the panel and Pi approvals |
+| `~/Library/Preferences/dev.notchme.app.plist` | Your choices: the edge of the panel, Pi approvals and your answers about the theme skill |
 | `~/.config/notchme/` | `theme.json` and `theme-status.txt`, if you make a theme |
 | `<file>.notchme-backup` | A copy of a settings file from before the first change |
 
-Notchme writes agent files only for the agents on your Mac, and only the theme skill for OpenCode. It removes the plugin file that an old version wrote for OpenCode. There is no login item, no background service and no `sudo`.
+Notchme writes agent files only for the agents on your Mac, and only the theme skill for OpenCode. It adds a theme skill file only if you select it. It removes the plugin file that an old version wrote for OpenCode. There is no login item, no background service and no `sudo`.
 
 ## Themes
 
-Tell your agent to restyle your Notchme. Start a new session and ask, for example:
+Tell your agent to restyle your Notchme. First, add the theme skill: click **Yes** when Notchme asks, then select your agents. To get the question again, choose **Reinstall hooks** in the menu bar item. Then start a new session and ask, for example:
 
 - `make my Notchme look like Gruvbox`
 - `make the Notchme panel wider and the text larger`
@@ -116,7 +116,7 @@ The theme is the file `~/.config/notchme/theme.json`. It holds only the values t
 | Kill | Yes | Not with the shared Codex service | Yes | Not with the shared Antigravity server | No: one service runs all sessions | Yes |
 | Notchme writes to | `~/.claude/settings.json`, `~/.claude/skills/notchme-theme/` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.gemini/config/hooks.json` | No hooks: it uses the local service | `~/.pi/agent/extensions/notchme/` |
 
-All agents except Claude Code share the theme skill in `~/.agents/skills/notchme-theme/`.
+All agents except Claude Code share the theme skill in `~/.agents/skills/notchme-theme/`. Notchme writes a theme skill only if you select it.
 
 "In the terminal" means that the agent takes the answer only there. The panel then shows what the agent waits for.
 

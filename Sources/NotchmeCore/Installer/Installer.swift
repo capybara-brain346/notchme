@@ -21,16 +21,21 @@ public enum Installer {
 
     /// Write our hook entries or files for every agent found on this Mac. Runs at every app start; skips unchanged files.
     /// `home` is injectable so tests run against a temp directory.
+    /// `skills`: the user's answer for each theme skill path. A skill file is written only after a yes.
     @discardableResult
-    public static func installAll(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [String: InstallResult] {
-        run(home: home, install: true)
+    public static func installAll(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        skills: [String: Bool] = [:]
+    ) -> [String: InstallResult] {
+        run(home: home, install: true, skills: skills)
     }
 
     /// Run again for every agent in `results`: another program can remove a hook, and the user can install an agent
     /// while the app runs. Empty `results` (after an uninstall) installs nothing.
     public static func repair(
         _ results: [String: InstallResult],
-        home: URL = FileManager.default.homeDirectoryForCurrentUser
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        skills: [String: Bool] = [:]
     ) -> [String: InstallResult] {
         let specs = Config.installSpecs.filter { spec in
             // An empty file can be another program in the middle of a write: leave it until the next run.
@@ -38,7 +43,21 @@ public enum Installer {
             return results[spec.source] != nil && size != 0
         }
 
-        return results.merging(run(specs, home: home, install: true)) { $1 }
+        return results.merging(run(specs, home: home, install: true, skills: skills)) { $1 }
+    }
+
+    /// The theme skill files that still need the user's answer, each with the installed agents that read it.
+    public static func pendingSkills(
+        _ results: [String: InstallResult],
+        skills: [String: Bool]
+    ) -> [(path: String, sources: [String])] {
+        let installed = Config.installSpecs.map(\.source).filter { results[$0]?.isInstalled == true }
+        let files = [
+            (path: Config.claudeThemeSkillPath, sources: installed.filter { $0 == "claude" }),
+            (path: Config.themeSkillPath, sources: installed.filter { $0 != "claude" }),
+        ]
+
+        return files.filter { !$0.sources.isEmpty && skills[$0.path] == nil }
     }
 
     /// Remove only our entries (command contains Config.hookMarker) and our files from every agent.
@@ -47,7 +66,12 @@ public enum Installer {
         run(home: home, install: false)
     }
 
-    static func run(_ specs: [InstallSpec] = Config.installSpecs, home: URL, install: Bool) -> [String: InstallResult] {
+    static func run(
+        _ specs: [InstallSpec] = Config.installSpecs,
+        home: URL,
+        install: Bool,
+        skills: [String: Bool] = [:]
+    ) -> [String: InstallResult] {
         var results: [String: InstallResult] = [:]
 
         for spec in specs {
@@ -69,7 +93,7 @@ public enum Installer {
                 }
                 if spec.source == "claude" {
                     changed = try StatusLine.apply(to: url, home: home, install: install) || changed
-                    changed = applyThemeSkill(Config.claudeThemeSkillPath, home: home, install: install) || changed
+                    changed = applyThemeSkill(Config.claudeThemeSkillPath, home: home, install: install, skills: skills) || changed
                 }
                 results[spec.source] = changed ? (install ? .installed : .removed) : .unchanged
             } catch let error as InstallError {
@@ -79,17 +103,22 @@ public enum Installer {
             }
         }
 
-        if !install || results.values.contains(where: \.isInstalled) {
-            _ = applyThemeSkill(Config.themeSkillPath, home: home, install: install)
+        // The shared skill is for the other agents: Claude Code does not read it.
+        if !install || results.contains(where: { $0.key != "claude" && $0.value.isInstalled }) {
+            _ = applyThemeSkill(Config.themeSkillPath, home: home, install: install, skills: skills)
         }
 
         return results
     }
 
     /// Returns true when the file changed. Only logs an error: a skill that fails must not show an agent as failed.
-    private static func applyThemeSkill(_ path: String, home: URL, install: Bool) -> Bool {
+    /// An install writes the file after a yes, removes our copy after a no (older versions did not ask), and does
+    /// nothing without an answer. An uninstall removes our copy.
+    private static func applyThemeSkill(_ path: String, home: URL, install: Bool, skills: [String: Bool]) -> Bool {
+        guard let wanted = install ? skills[path] : false else { return false }
+
         do {
-            return try ManagedFile.apply(ThemeSkill.text, to: home.appendingPathComponent(path), install: install)
+            return try ManagedFile.apply(ThemeSkill.text, to: home.appendingPathComponent(path), install: wanted)
         } catch {
             NSLog("Notchme: cannot change the theme skill: \(error)")
             return false

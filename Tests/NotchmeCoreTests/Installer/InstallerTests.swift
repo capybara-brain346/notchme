@@ -58,13 +58,15 @@ struct InstallerTests {
         _ = try make(".claude", file: "settings.json", text: "{}")
         let theme = try make(".config/notchme", file: "theme.json", text: "{}")
         let skill = home.appendingPathComponent(Config.claudeThemeSkillPath)
-        let atStart = Installer.installAll(home: home)
+        let yes = [Config.claudeThemeSkillPath: true, Config.themeSkillPath: true]
+        let atStart = Installer.installAll(home: home, skills: yes)
 
         #expect(try String(contentsOf: skill, encoding: .utf8) == ThemeSkill.text)
-        #expect(Installer.installAll(home: home)["claude"] == .unchanged)
+        #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent(Config.themeSkillPath).path))
+        #expect(Installer.installAll(home: home, skills: yes)["claude"] == .unchanged)
 
         try FileManager.default.removeItem(at: skill)
-        #expect(Installer.repair(atStart, home: home)["claude"] == .installed)
+        #expect(Installer.repair(atStart, home: home, skills: yes)["claude"] == .installed)
         #expect(FileManager.default.fileExists(atPath: skill.path))
 
         #expect(Installer.uninstallAll(home: home)["claude"] == .removed)
@@ -74,17 +76,18 @@ struct InstallerTests {
 
     @Test func anAgentOtherThanClaudeCodeGetsTheSharedThemeSkill() throws {
         let skill = home.appendingPathComponent(Config.themeSkillPath)
+        let yes = [Config.themeSkillPath: true]
 
-        _ = Installer.installAll(home: home)
+        _ = Installer.installAll(home: home, skills: yes)
         #expect(!FileManager.default.fileExists(atPath: skill.path))
 
         _ = try make(".codex")
-        let atStart = Installer.installAll(home: home)
+        let atStart = Installer.installAll(home: home, skills: yes)
         #expect(try String(contentsOf: skill, encoding: .utf8) == ThemeSkill.text)
         #expect(!FileManager.default.fileExists(atPath: home.appendingPathComponent(".claude").path))
 
         try FileManager.default.removeItem(at: skill)
-        _ = Installer.repair(atStart, home: home)
+        _ = Installer.repair(atStart, home: home, skills: yes)
         #expect(FileManager.default.fileExists(atPath: skill.path))
 
         _ = Installer.uninstallAll(home: home)
@@ -95,9 +98,38 @@ struct InstallerTests {
         _ = try make(".claude", file: "settings.json", text: "{}")
         let skill = try make(".claude/skills/notchme-theme", file: "SKILL.md", text: "mine")
 
-        #expect(Installer.installAll(home: home)["claude"] == .installed)
+        #expect(Installer.installAll(home: home, skills: [Config.claudeThemeSkillPath: true])["claude"] == .installed)
         #expect(Installer.uninstallAll(home: home)["claude"] == .removed)
         #expect(try String(contentsOf: skill, encoding: .utf8) == "mine")
+    }
+
+    @Test func aThemeSkillFileNeedsItsOwnYes() throws {
+        _ = try make(".claude", file: "settings.json", text: "{}")
+        _ = try make(".codex")
+        let claude = home.appendingPathComponent(Config.claudeThemeSkillPath)
+        let shared = home.appendingPathComponent(Config.themeSkillPath)
+
+        let atStart = Installer.installAll(home: home)
+        _ = Installer.repair(atStart, home: home)
+        #expect(!FileManager.default.fileExists(atPath: claude.path))
+        #expect(!FileManager.default.fileExists(atPath: shared.path))
+
+        let pending = Installer.pendingSkills(atStart, skills: [:])
+        #expect(pending.map(\.path) == [Config.claudeThemeSkillPath, Config.themeSkillPath])
+        #expect(pending.map(\.sources) == [["claude"], ["codex"]])
+
+        let yes = [Config.themeSkillPath: true]
+        _ = Installer.installAll(home: home, skills: yes)
+        #expect(FileManager.default.fileExists(atPath: shared.path))
+        #expect(!FileManager.default.fileExists(atPath: claude.path))
+        #expect(Installer.pendingSkills(atStart, skills: yes).map(\.path) == [Config.claudeThemeSkillPath])
+
+        // An older version wrote the file without a question: it stays until the answer is no.
+        let old = try make(".claude/skills/notchme-theme", file: "SKILL.md", text: Config.fileMarker)
+        _ = Installer.installAll(home: home)
+        #expect(FileManager.default.fileExists(atPath: old.path))
+        _ = Installer.installAll(home: home, skills: [Config.claudeThemeSkillPath: false])
+        #expect(!FileManager.default.fileExists(atPath: old.path))
     }
 
     @Test func repairBringsBackARemovedHookAndKeepsTheUsersOwn() throws {

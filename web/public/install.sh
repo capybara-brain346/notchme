@@ -16,7 +16,6 @@ SUPPORT_DIR='Library/Application Support/Notchme'
 THEME_DIR=.config/notchme
 SKILL_FILE=.agents/skills/notchme-theme/SKILL.md
 CLAUDE_SKILL_FILE=.claude/skills/notchme-theme/SKILL.md
-SKILL_VERSION=0.6.0
 THEME_PROMPT='make my Notchme look like Gruvbox'
 HOOK_MARKER='notch-hook --source'
 STATUSLINE_MARKER='notch-hook --statusline'
@@ -89,19 +88,10 @@ list_file() {
   item "$1" "$2"
 }
 
-has_skill() {
-  grep -qF -e "$FILE_MARKER" "$HOME/$SKILL_FILE" 2>/dev/null
-}
-
-# $1: skill file below HOME, $2: what it is. Returns 1 when it is not there or is not ours.
+# $1: skill file below HOME, $2: what it is. Prints nothing when it is not there or is not ours: the app asks first.
 list_skill() {
-  if grep -qF -e "$FILE_MARKER" "$HOME/$1" 2>/dev/null; then
-    item "$1" "$2"
-    return 0
-  fi
-
-  warn "~/$1 is not there, or is not from Notchme. It needs Notchme $SKILL_VERSION or later."
-  return 1
+  grep -qF -e "$FILE_MARKER" "$HOME/$1" 2>/dev/null || return 0
+  item "$1" "$2"
 }
 
 has_agent() {
@@ -163,7 +153,7 @@ list_installed() {
 
   if [ -d "$HOME/.claude" ]; then
     list_entry .claude/settings.json "$STATUSLINE_MARKER" "Notchme status line (it runs yours)" || complete=1
-    list_skill "$CLAUDE_SKILL_FILE" "the theme skill for Claude Code" || complete=1
+    list_skill "$CLAUDE_SKILL_FILE" "the theme skill for Claude Code"
   fi
 
   list_agent .codex .codex/hooks.json "$HOOK_MARKER" "Codex hooks" || complete=1
@@ -171,10 +161,7 @@ list_installed() {
   list_agent .gemini/antigravity-cli .gemini/config/hooks.json "$HOOK_MARKER" "Antigravity CLI hooks" || complete=1
   list_agent .pi .pi/agent/extensions/notchme/index.ts "$FILE_MARKER" "Notchme extension for Pi" || complete=1
 
-  if has_agent; then
-    list_skill "$SKILL_FILE" "the theme skill for your other agents" || complete=1
-  fi
-
+  list_skill "$SKILL_FILE" "the theme skill for your other agents"
   list_file "$THEME_DIR/theme.json" "your theme" || true
   list_file "$THEME_DIR/theme-status.txt" "the result of the last read of your theme" || true
   list_file "Library/Preferences/$APP_ID.plist" "your choices in Notchme, such as the edge of the panel" || true
@@ -216,10 +203,13 @@ $listing
      each *.notchme-backup file next to your agent settings
 EOF
 
-  if has_skill; then
+  if has_agent; then
     cat <<EOF
 
-  ${bold}Try it:${reset} start a new agent session and ask:
+  ${bold}Theme skill:${reset} Notchme asks if you want it, then you select the agents that get it.
+  Answer in the Notchme dialogs.
+
+  ${bold}Try it:${reset} after you add the theme skill, start a new agent session and ask:
   "$THEME_PROMPT"
 EOF
   fi

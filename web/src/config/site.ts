@@ -42,8 +42,8 @@ const installedFiles = [
   { what: "The app (or in ~/Applications)", path: "/Applications/Notchme.app" },
   { what: "notch-hook, its socket, your own status line", path: "~/Library/Application Support/Notchme/" },
   { what: "Claude Code hooks and status line", path: "~/.claude/settings.json" },
-  { what: "Theme skill for all agents except Claude Code", path: "~/.agents/skills/notchme-theme/SKILL.md" },
-  { what: "Theme skill for Claude Code", path: "~/.claude/skills/notchme-theme/SKILL.md" },
+  { what: "Theme skill for all agents except Claude Code, if you select it", path: "~/.agents/skills/notchme-theme/SKILL.md" },
+  { what: "Theme skill for Claude Code, if you select it", path: "~/.claude/skills/notchme-theme/SKILL.md" },
   { what: "Codex hooks", path: "~/.codex/hooks.json" },
   { what: "Gemini CLI hooks", path: "~/.gemini/settings.json" },
   { what: "Antigravity CLI hooks", path: "~/.gemini/config/hooks.json" },
@@ -58,7 +58,7 @@ export const privacyPolicy = {
   path: "/privacy",
   description:
     "How Notchme handles your information: the app keeps your data on your Mac, and the website uses analytics without cookies.",
-  effectiveDate: "December 25, 2026",
+  effectiveDate: "December 27, 2026",
   controller: "Piyush Choudhari",
   contactEmail: "choudhari.piyush@gmail.com",
   /** The events retention of the PostHog project. Change both together. */
@@ -126,7 +126,7 @@ export const faq: FaqEntry[] = [
   {
     question: "What does the install put on my Mac?",
     answer:
-      "The files below. Notchme writes agent files only for the agents on your Mac, and only the theme skill for OpenCode. There is no login item, no background service and no sudo. At the end, the install command lists what it finds on your disk.",
+      "The files below. Notchme writes agent files only for the agents on your Mac, and only the theme skill for OpenCode. It asks if you want the theme skill, then you select the agents that get it. There is no login item, no background service and no sudo. At the end, the install command lists what it finds on your disk.",
     files: installedFiles,
   },
   {
@@ -136,7 +136,7 @@ export const faq: FaqEntry[] = [
   },
   {
     question: "Can I change how Notchme looks?",
-    answer: `Yes. Start a new session of your agent and ask, for example: "${themePrompt}". The agent changes the file ~/.config/notchme/theme.json: colors, fonts and sizes. The panel redraws at once. A theme changes style only, not layout. Delete the file to get the default look.`,
+    answer: `Yes. Notchme asks if you want the theme skill, then you select the agents that get it. Then start a new session of your agent and ask, for example: "${themePrompt}". The agent changes the file ~/.config/notchme/theme.json: colors, fonts and sizes. The panel redraws at once. A theme changes style only, not layout. Delete the file to get the default look.`,
   },
 ];
 

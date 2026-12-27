@@ -118,5 +118,5 @@ The tests are independent: send the prompt again for each one.
 | U6 | Click **Clear** on a finished row, then send a new prompt in that session | The row goes away, then comes back |
 | U7 | Type `/exit` in the terminal | The row goes away |
 | U8 | Quit Notchme while a card waits. Then open it again | The terminal prompt still works while the app is closed. New events show after it opens |
-| U9 | Menu bar item: **Uninstall hooks**, then **Reinstall hooks** | `grep -c "notch-hook --source" ~/.claude/settings.json` gives 0, then 13. Your other hooks do not change |
+| U9 | Menu bar item: **Uninstall hooks**, then **Reinstall hooks**. In the theme skill dialogs click **Yes**, select each box, then **Install Selected** | `grep -c "notch-hook --source" ~/.claude/settings.json` gives 0, then 13. Your other hooks do not change |
 | U10 | Hover to open the panel, and drag its three dots to the right edge. Then drag the strip to the left edge, and the three dots back to the top. Quit and open Notchme while it is at a side | Three white zones and a chip show during a drag, never at the bottom. The panel goes to the nearest zone, the strip is vertical at a side, and the edge stays after the restart |

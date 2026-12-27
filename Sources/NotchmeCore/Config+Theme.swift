@@ -12,6 +12,42 @@ extension Config {
     /// Claude Code does not read the shared folder: it gets a copy.
     public static let claudeThemeSkillPath = ".claude/skills/notchme-theme/SKILL.md"
 
+    // MARK: The questions before Notchme adds the theme skill
+
+    /// UserDefaults key of the answers: skill path below home -> yes or no. No entry: not asked.
+    public static let themeSkillChoicesKey = "themeSkillChoices"
+
+    public static let themeSkillQuestion = "Add the Notchme theme skill to your coding agents?"
+    public static let themeSkillQuestionDetails = """
+        The skill tells an agent how to change the look of Notchme. Notchme works without it.
+
+        If you click No, Notchme also removes a copy that an older version added.
+        """
+    public static let themeSkillNoButton = "No"
+    public static let themeSkillYesButton = "Yes"
+
+    public static let themeSkillSelectTitle = "Select the agents that get the theme skill"
+    public static let themeSkillSelectDetails = """
+        Notchme writes one file for each box that you select.
+
+        If you cancel or do not select a box, Notchme removes a copy that an older version added there.
+        """
+    public static let themeSkillCancelButton = "Cancel"
+    public static let themeSkillInstallButton = "Install Selected"
+    public static let themeSkillChoiceSpacing: CGFloat = 12
+
+    public static let themeSkillWarningTitle = "Without the theme skill, it is not easy to change the look of Notchme"
+    public static let themeSkillWarningDetails = """
+        You still can: tell your agent to edit ~/\(themeFilePath).
+
+        To add the skill later, choose Reinstall hooks in the menu bar item.
+        """
+
+    /// The text of one checkbox. More than one agent: they read the same file.
+    public static func themeSkillChoice(agents: [String], path: String) -> String {
+        "\(agents.joined(separator: ", "))\n\(agents.count > 1 ? "One shared file: " : "")~/\(path)"
+    }
+
     public static let themePollInterval: TimeInterval = 1
     public static let themePollTolerance: TimeInterval = 0.3
     public static let themeMaxFileBytes = 64 * 1024
