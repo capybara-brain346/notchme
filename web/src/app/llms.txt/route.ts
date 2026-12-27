@@ -1,3 +1,4 @@
+import { articlePath, articles } from "@/config/articles";
 import { answerText, faq, privacyPolicy, siteConfig } from "@/config/site";
 
 export const dynamic = "force-static";
@@ -17,6 +18,10 @@ export function GET() {
       `- [Releases](${siteConfig.releasesUrl})`,
       `- [Privacy policy](${siteConfig.url}${privacyPolicy.path})`,
     ].join("\n"),
+    "## Guides and comparisons",
+    articles
+      .map((article) => `- [${article.heading}](${siteConfig.url}${articlePath(article)}): ${article.description}`)
+      .join("\n"),
     "## FAQ",
     ...faq.map((entry) => `### ${entry.question}\n\n${answerText(entry)}`),
   ].join("\n\n");
