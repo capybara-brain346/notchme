@@ -174,6 +174,10 @@ scripts/build-app.sh
 open dist/Notchme.app
 ```
 
+### Landing page
+
+The landing page is in `web/`. A push to `main` that changes `web/` runs `.github/workflows/web.yml`, which checks the page, builds it and deploys it to Cloudflare. The deploy uses the repository secret `CLOUDFLARE_API_TOKEN`, a Cloudflare token with the `Workers Scripts: Edit` permission.
+
 ### Live test
 
 `swift test` does not cover the panel. To test it, open Notchme, start `claude --permission-mode default` in this repository and run `/test-notchme`. It triggers approvals, questions, plans, tasks and session states, tells you what to click, and checks the result. The steps are in `.claude/skills/test-notchme/SKILL.md`.
