@@ -43,6 +43,14 @@ export const siteConfig = {
     width: 212,
     height: 58,
   },
+  /** Featured badge of the Product Hunt launch, shown in the hero. Product Hunt serves the image. */
+  productHuntBadge: {
+    href: "https://www.producthunt.com/products/notchme?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-notchme",
+    src: "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1379015&theme=light&t=1798430884700",
+    alt: "Notchme - Answer your AI Agents and more from your Mac's notch | Product Hunt",
+    width: 250,
+    height: 54,
+  },
 } as const;
 
 /** What Notchme puts on the Mac. public/install.sh checks the same paths: change both together. */

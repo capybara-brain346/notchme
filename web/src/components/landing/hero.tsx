@@ -5,6 +5,8 @@ import { DemoToggle } from "./demo-toggle";
 import { InstallCommand } from "./install-command";
 import { HeroLogo } from "./logo";
 
+const badge = siteConfig.productHuntBadge;
+
 export function Hero() {
   return (
     <section
@@ -31,6 +33,11 @@ export function Hero() {
             <AgentIcon key={agent} agent={agent} className="size-4" />
           ))}
         </div>
+
+        <a href={badge.href} target="_blank" rel="noopener noreferrer" className="mt-8 inline-block">
+          {/* eslint-disable-next-line @next/next/no-img-element -- Product Hunt serves the badge image from its own URL */}
+          <img src={badge.src} alt={badge.alt} width={badge.width} height={badge.height} />
+        </a>
       </div>
 
       <div className="flex flex-col items-center gap-4">
