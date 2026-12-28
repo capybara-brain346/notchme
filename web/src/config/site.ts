@@ -35,6 +35,14 @@ export const siteConfig = {
     "Ask for colors, fonts, corners or sizes in your own words. Your agent changes one file, and the panel redraws at once.",
   themePrompt,
   minimumOs: "macOS 14.0",
+  /** Badge of the MacNative listing. MacNative publishes a free listing only while it is on the site. */
+  macNativeBadge: {
+    href: "https://macnative.io/apps/notchme?utm_source=macnative-badge&utm_medium=referral",
+    src: "https://macnative.io/badge?kind=listed&theme=default&slug=notchme",
+    alt: "Listed on MacNative",
+    width: 212,
+    height: 58,
+  },
 } as const;
 
 /** What Notchme puts on the Mac. public/install.sh checks the same paths: change both together. */
