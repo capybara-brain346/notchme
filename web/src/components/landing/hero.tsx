@@ -34,7 +34,7 @@ export function Hero() {
           ))}
         </div>
 
-        <a href={badge.href} target="_blank" rel="noopener noreferrer" className="mt-8 inline-block">
+        <a href={badge.href} target="_blank" rel="noopener noreferrer" className="mt-8 block w-fit max-lg:mx-auto">
           {/* eslint-disable-next-line @next/next/no-img-element -- Product Hunt serves the badge image from its own URL */}
           <img src={badge.src} alt={badge.alt} width={badge.width} height={badge.height} />
         </a>
