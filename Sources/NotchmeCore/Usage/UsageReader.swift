@@ -8,6 +8,7 @@ public actor UsageReader {
     private var records: [String: UsageRecord] = [:]
     private var codexTotals: [String: Int] = [:]          // by file: the last total of its session
     private var openCode: [UsageRecord] = []
+    private var grok: [String: GrokUsage.Session] = [:]
     private var limits: [String: [LimitWindow: LimitReading]] = [:]
     private var costs: [String: Double] = [:]             // by session: what Claude Code reports
 
@@ -20,11 +21,12 @@ public actor UsageReader {
         let today = Calendar.current.startOfDay(for: now)
 
         // A new day starts again from the files, so that memory does not grow without end.
-        if today != day { (day, cursors, records, codexTotals, openCode) = (today, [:], [:], [:], []) }
+        if today != day { (day, cursors, records, codexTotals, openCode, grok) = (today, [:], [:], [:], [], [:]) }
 
         readClaude(live)
         readCodex(live)
         readPi(live)
+        readGrok(live)
 
         let database = home.appendingPathComponent(Config.openCodeDatabase)
         openCode = OpenCodeUsage.read(database, since: today, live: ids(live, of: "opencode")) ?? openCode
@@ -100,6 +102,12 @@ public actor UsageReader {
         }
     }
 
+    private func readGrok(_ live: Set<String>) {
+        for (id, session) in GrokUsage.read(home: home, day: day, live: Set(ids(live, of: "grok"))) {
+            grok[id] = session
+        }
+    }
+
     private func ids(_ live: Set<String>, of source: String) -> [String] {
         live.filter { $0.hasPrefix("\(source):") }.map { String($0.dropFirst(source.count + 1)) }
     }
@@ -137,6 +145,25 @@ public actor UsageReader {
 
         // Claude reports the cost of a session, not of a message: it is in no day total.
         for (session, cost) in costs { out.sessions[session, default: UsageTotals()].cost = cost }
+
+        // Grok reports a session all-time total and per-turn totals: live cards show the former, Today the latter.
+        for session in grok.values {
+            if session.totalTokens > 0 || session.cost > 0 {
+                let key = "grok:\(session.id)"
+                out.sessions[key, default: UsageTotals()].tokens = session.totalTokens
+                out.sessions[key, default: UsageTotals()].cost = session.cost
+            }
+
+            guard session.today == today else { continue }
+
+            if session.todayTokens > 0 {
+                let current = out.today["grok"]?.tokens ?? 0
+                out.today["grok", default: UsageTotals()].tokens = GrokUsage.saturatingAdd(current, session.todayTokens)
+            }
+            if session.todayCost > 0 {
+                out.today["grok", default: UsageTotals()].cost += session.todayCost
+            }
+        }
 
         return out
     }

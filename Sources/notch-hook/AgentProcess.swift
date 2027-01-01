@@ -6,7 +6,7 @@ import Darwin
 // Duplicate of Config.agents processNames.
 private let processNames: [String: Set<String>] = [
     "claude": ["claude"], "codex": ["codex"], "gemini": ["gemini", "gemini.js", "gemini-cli"],
-    "antigravity": ["agy"],
+    "antigravity": ["agy"], "grok": ["grok", ".grok/bin/grok"],
 ]
 
 func bsdInfo(_ pid: Int32) -> proc_bsdinfo? {
@@ -36,16 +36,32 @@ private func arguments(_ pid: Int32) -> [String] {
     return parts.prefix(argc).map { String(decoding: $0, as: UTF8.self) }
 }
 
-/// By its executable, or for a script of node or bun by the script's path.
+/// A name without a slash matches a path component; one with a slash matches the path's tail.
+private func matches(_ path: [String], _ names: Set<String>) -> Bool {
+    names.contains { name in
+        let parts = (name as NSString).pathComponents
+
+        return parts.count == 1 ? path.contains(name) : path.suffix(parts.count).elementsEqual(parts)
+    }
+}
+
+/// By its executable, the name it was invoked with, or for a script of node or bun by the script's path.
 private func isAgent(_ pid: Int32, _ names: Set<String>) -> Bool {
     let exe = exeComponents(pid)
+    let args = arguments(pid)
 
     // Any path component: Claude's native binary resolves to .../claude/versions/<version>.
-    if !names.isDisjoint(with: exe) { return true }
-    guard let program = exe.last, program == "node" || program == "bun",
-          let script = arguments(pid).dropFirst().first(where: { !$0.hasPrefix("-") }) else { return false }
+    // argv[0] keeps a launcher name that proc_pidpath resolves: Grok's ~/.grok/bin/grok is the versioned agent-host binary.
+    if matches(exe, names) { return true }
+    if let invoked = args.first, matches((invoked as NSString).pathComponents, names) { return true }
+    // Grok's installed .grok/bin/grok resolves to .grok/downloads/agent-host-<version>.
+    if names.contains(".grok/bin/grok"), let program = exe.last, program.hasPrefix("agent-host-"),
+       exe.dropLast().contains(".grok") { return true }
 
-    return !names.isDisjoint(with: (script as NSString).pathComponents)
+    guard let program = exe.last, program == "node" || program == "bun",
+          let script = args.dropFirst().first(where: { !$0.hasPrefix("-") }) else { return false }
+
+    return matches((script as NSString).pathComponents, names)
 }
 
 /// The agent process: the first ancestor that matches the source's names, else nil.
@@ -74,11 +90,15 @@ func findAgent(source: String) -> proc_bsdinfo? {
 
 // MARK: Shared servers
 
-/// True for a process that serves many sessions, so its pid belongs to none: Codex `app-server`, `agy ... server run`.
+/// True for a process that serves many sessions, so its pid belongs to none: Codex `app-server`, `agy ... server run`,
+/// Grok `agent leader` (the shared leader that hosts sessions for other clients).
 func isSharedServer(source: String, pid: Int32) -> Bool {
+    let args = arguments(pid)
+
     switch source {
-    case "codex": arguments(pid).contains("app-server")
-    case "antigravity": arguments(pid).suffix(2) == ["server", "run"]
-    default: false
+    case "codex": return args.contains("app-server")
+    case "antigravity": return args.suffix(2) == ["server", "run"]
+    case "grok": return zip(args, args.dropFirst()).contains { $0.0 == "agent" && $0.1 == "leader" }
+    default: return false
     }
 }

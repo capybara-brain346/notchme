@@ -280,6 +280,47 @@ struct InstallerTests {
         #expect(try json(file) == original)
     }
 
+    @Test func grokInstallsItsHooksNextToUserHooksAndRoundTrips() throws {
+        let user = #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo user"}]}]}}"#
+        let file = try make(".grok/hooks", file: "notchme.json", text: user)
+        let other = try make(".grok/hooks", file: "cmux.json",
+                             text: #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo cmux"}]}]}}"#)
+        let original = try json(file)
+        let originalOther = try json(other)
+
+        #expect(Installer.installAll(home: home)["grok"] == .installed)
+
+        let hooks = try #require(json(file)["hooks"] as? [String: [NSDictionary]])
+        let expected = ["SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse",
+                        "PostToolUseFailure", "PermissionDenied", "Notification", "Stop", "StopFailure",
+                        "StopCancelled", "SubagentStart", "SubagentStop"]
+        #expect(Set(hooks.keys) == Set(expected))
+        #expect(hooks["Stop"]?.count == 2)
+
+        for name in expected {
+            let group = try #require(hooks[name]?.first(where: { JSONHooks.isOurs($0) }), "\(name)")
+            let handler = try #require((group["hooks"] as? [[String: Any]])?.first)
+            let command = try #require(handler["command"] as? String)
+            let timeout = try #require(handler["timeout"] as? Int)
+
+            if name == "PreToolUse" {
+                #expect(command.hasSuffix("--source grok --block"))
+                #expect(timeout == Config.blockingHookTimeout)
+            } else {
+                #expect(command.hasSuffix("--source grok"))
+                #expect(!command.contains("--block"))
+                #expect(timeout == Config.nonBlockingHookTimeout)
+            }
+        }
+
+        #expect(Installer.installAll(home: home)["grok"] == .unchanged)
+        #expect(try json(other) == originalOther)
+
+        #expect(Installer.uninstallAll(home: home)["grok"] == .removed)
+        #expect(try json(file) == original)
+        #expect(try json(other) == originalOther)
+    }
+
     @Test func theOpenCodePluginOfAnOlderVersionIsRemovedWithItsFolder() throws {
         let file = try make(".config/opencode/plugins/notchme", file: "tui.ts", text: Config.fileMarker + "\nexport default {}\n")
 

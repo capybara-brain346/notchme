@@ -9,7 +9,7 @@
 <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/capybara-brain346/notchme"></a>
 <a href="https://github.com/capybara-brain346/notchme/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/capybara-brain346/notchme"></a>
 </p>
-<p>A notch control panel for Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode and Pi. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
+<p>A notch control panel for Claude Code, Codex, Gemini CLI, Antigravity CLI, OpenCode, Pi and Grok Build. See every running session, approve permissions and plans, and answer questions without the terminal.</p>
 <p><a href="https://notchme.xyz">notchme.xyz</a> has a live demo of the notch that you can try in your browser.</p>
 <p><a href="https://notchme.xyz">Website</a> · <a href="#install">Install</a> · <a href="#themes">Themes</a> · <a href="https://notchme.xyz/privacy">Privacy policy</a> · <a href="LICENSE">MIT license</a></p>
 </div>
@@ -63,6 +63,7 @@ At the end, the install command lists what it finds on your disk.
 | `~/.gemini/settings.json` | Gemini CLI hooks |
 | `~/.gemini/config/hooks.json` | Antigravity CLI hooks |
 | `~/.pi/agent/extensions/notchme/index.ts` | Pi extension |
+| `~/.grok/hooks/notchme.json` | Grok Build hooks |
 | `~/Library/Preferences/dev.notchme.app.plist` | Your choices: the edge of the panel, Pi approvals and your answers about the theme skill |
 | `~/.config/notchme/` | `theme.json` and `theme-status.txt`, if you make a theme |
 | `<file>.notchme-backup` | A copy of a settings file from before the first change |
@@ -102,19 +103,19 @@ The theme is the file `~/.config/notchme/theme.json`. It holds only the values t
 
 ## Agents
 
-| | Claude Code | Codex | Gemini CLI | Antigravity CLI | OpenCode 2.x | Pi |
-| --- | --- | --- | --- | --- | --- | --- |
-| Session states, last message | Yes | Yes | Yes | Yes, but no last message | Yes | Yes |
-| Allow and Deny | Yes | Yes | In the terminal | In the terminal | Yes | Yes, if you turn it on |
-| Always allow | Yes | No | In the terminal | In the terminal | Yes | Until Pi quits |
-| Answer questions | Yes | Yes | In the terminal | In the terminal | Yes | In the terminal |
-| Approve plans | Yes | In the terminal | In the terminal | In the terminal | No plan request | No plan request |
-| Task progress | Yes | Yes | Yes | No | Yes, if its todo tool is on | No |
-| Limits (5 hours, 7 days) | Yes, in terminal sessions | Yes | No | No | No | No |
-| Tokens | Yes | Yes | No | No | Yes | Yes |
-| Stop | At the next event | Refuses the next tools | At the next tool | At the next tool or model call | At once | At once |
-| Kill | Yes | Not with the shared Codex service | Yes | Not with the shared Antigravity server | No: one service runs all sessions | Yes |
-| Notchme writes to | `~/.claude/settings.json`, `~/.claude/skills/notchme-theme/` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.gemini/config/hooks.json` | No hooks: it uses the local service | `~/.pi/agent/extensions/notchme/` |
+| | Claude Code | Codex | Gemini CLI | Antigravity CLI | OpenCode 2.x | Pi | Grok Build |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Session states, last message | Yes | Yes | Yes | Yes, but no last message | Yes | Yes | Yes |
+| Allow and Deny | Yes | Yes | In the terminal | In the terminal | Yes | Yes, if you turn it on | In the terminal |
+| Always allow | Yes | No | In the terminal | In the terminal | Yes | Until Pi quits | In the terminal |
+| Answer questions | Yes | Yes | In the terminal | In the terminal | Yes | In the terminal | Yes |
+| Approve plans | Yes | In the terminal | In the terminal | In the terminal | No plan request | No plan request | In the terminal |
+| Task progress | Yes | Yes | Yes | No | Yes, if its todo tool is on | No | Yes |
+| Limits (5 hours, 7 days) | Yes, in terminal sessions | Yes | No | No | No | No | No |
+| Tokens | Yes | Yes | No | No | Yes | Yes | Yes |
+| Stop | At the next event | Refuses the next tools | At the next tool | At the next tool or model call | At once | At once | Refuses the next tools |
+| Kill | Yes | Not with the shared Codex service | Yes | Not with the shared Antigravity server | No: one service runs all sessions | Yes | Only if Notchme finds its own process |
+| Notchme writes to | `~/.claude/settings.json`, `~/.claude/skills/notchme-theme/` | `~/.codex/hooks.json` | `~/.gemini/settings.json` | `~/.gemini/config/hooks.json` | No hooks: it uses the local service | `~/.pi/agent/extensions/notchme/` | `~/.grok/hooks/notchme.json` |
 
 All agents except Claude Code share the theme skill in `~/.agents/skills/notchme-theme/`. Notchme writes a theme skill only if you select it.
 
@@ -125,6 +126,7 @@ All agents except Claude Code share the theme skill in `~/.agents/skills/notchme
 - **Antigravity CLI** sends no event for a permission prompt, so the panel cannot show that one waits: the session stays "Working". A session shows after its first prompt. Sessions on the shared server (`agy --server`) have no Kill.
 - **OpenCode**: Notchme talks to the local OpenCode service. Sessions of `opencode serve` and `opencode --standalone` do not show.
 - **Pi** has no permission prompts. To get them, choose **Pi approvals** in the menu bar item: dangerous commands, all commands and file changes, or all tools. The default is off. Until you make a choice, the panel shows a reminder. While Notchme is not running, Pi runs these tools without a question.
+- **Grok Build** hooks cannot answer its native prompts, so permissions, plans and **Always allow** stay in the terminal. **Stop** refuses each next tool until the turn ends. **Kill** shows only if Notchme can identify the session's own process.
 
 ## Answer from the notch
 

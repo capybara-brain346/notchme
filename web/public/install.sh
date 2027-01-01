@@ -95,7 +95,7 @@ list_skill() {
 }
 
 has_agent() {
-  for agent_dir in .claude .codex .gemini .pi .config/opencode; do
+  for agent_dir in .claude .codex .gemini .pi .grok .config/opencode; do
     if [ -d "$HOME/$agent_dir" ]; then return 0; fi
   done
   return 1
@@ -160,6 +160,7 @@ list_installed() {
   list_agent .gemini .gemini/settings.json "$HOOK_MARKER" "Gemini CLI hooks" || complete=1
   list_agent .gemini/antigravity-cli .gemini/config/hooks.json "$HOOK_MARKER" "Antigravity CLI hooks" || complete=1
   list_agent .pi .pi/agent/extensions/notchme/index.ts "$FILE_MARKER" "Notchme extension for Pi" || complete=1
+  list_agent .grok .grok/hooks/notchme.json "$HOOK_MARKER" "Grok Build hooks" || complete=1
 
   list_skill "$SKILL_FILE" "the theme skill for your other agents"
   list_file "$THEME_DIR/theme.json" "your theme" || true

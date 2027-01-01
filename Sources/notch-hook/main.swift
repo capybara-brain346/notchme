@@ -95,6 +95,10 @@ func run() {
     // Read stdin to EOF first: an agent that sees us exit early writes into a closed pipe (EPIPE).
     let stdin = FileHandle.standardInput.readDataToEndOfFile()
 
+    // Grok also reads ~/.claude/settings.json, so it runs our Claude hooks too. GROK_HOOK_EVENT is set only by
+    // Grok's hook runner: a real Claude started in Grok's terminal inherits GROK_SESSION_ID and GROK_AGENT instead.
+    if source == "claude", getenv("GROK_HOOK_EVENT") != nil { return }
+
     let parsed = try? JSONSerialization.jsonObject(with: stdin, options: .fragmentsAllowed)
 
     // Printing nothing leaves the request to Codex.

@@ -27,7 +27,7 @@ public enum Adapters {
     )
 
     static let registered: [any Adapter] = [
-        ClaudeAdapter(), CodexAdapter(), GeminiAdapter(), AntigravityAdapter(),
+        ClaudeAdapter(), CodexAdapter(), GeminiAdapter(), AntigravityAdapter(), GrokAdapter(),
         RelayAdapter(source: "pi", gate: { PiGate.current.asks($0, $1) }),
         RelayAdapter(source: "opencode"),
     ]

@@ -109,6 +109,13 @@ public enum Config {
     public static let codexAnswerPreamble = "The user already answered these questions in Notchme. "
         + "Use these answers as the result of request_user_input. Do not ask again."
 
+    // MARK: Grok
+
+    /// The one Grok tool that waits for the user: the only PreToolUse call that Notchme holds.
+    public static let grokQuestionTool = "ask_user_question"
+    /// Heads the answers that Grok gets as the reason of a refused ask_user_question.
+    public static let grokAnswerPreamble = "Use these answers as result of ask_user_question. Do not ask again."
+
     // MARK: OpenCode
 
     /// The services register themselves here, relative to the home directory.
@@ -322,6 +329,7 @@ public enum Config {
         Agent(source: "codex", name: "Codex", processNames: ["codex"], icon: AgentIcons.openai, tinted: true),
         Agent(source: "gemini", name: "Gemini CLI", processNames: ["gemini", "gemini.js", "gemini-cli"], icon: AgentIcons.gemini),
         Agent(source: "antigravity", name: "Antigravity CLI", processNames: ["agy"], icon: AgentIcons.antigravity),
+        Agent(source: "grok", name: "Grok Build", processNames: ["grok", ".grok/bin/grok"], icon: AgentIcons.grok),
         Agent(source: "opencode", name: "OpenCode", processNames: [], icon: AgentIcons.opencode, tinted: true),
         Agent(source: "pi", name: "Pi", processNames: [], icon: AgentIcons.pi),
     ]
@@ -393,6 +401,10 @@ extension Config {
 
     private static let antigravityEvents = ["PreInvocation", "PreToolUse", "Stop"]
 
+    private static let grokEvents = ["SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse",
+                                     "PostToolUseFailure", "PermissionDenied", "Notification", "Stop", "StopFailure",
+                                     "StopCancelled", "SubagentStart", "SubagentStop"]
+
     public static let installSpecs: [InstallSpec] = [
         InstallSpec(source: "claude", detect: ".claude", path: ".claude/settings.json",
                     format: .hooks(events(claudeEvents, blocking: ["PermissionRequest"]))),
@@ -406,6 +418,10 @@ extension Config {
         // Antigravity wraps only the handlers of tool events in a matcher group.
         InstallSpec(source: "antigravity", detect: ".gemini/antigravity-cli", path: ".gemini/config/hooks.json",
                     format: .hooks(events(antigravityEvents, flat: ["PreInvocation", "Stop"])), root: antigravityHookGroup),
+        // Grok's regex engine has no lookaround, so one blocking PreToolUse group covers every tool; the Adapter holds
+        // only ask_user_question. Its SessionEnd timeout caps at 60 s, over the non-blocking 5 s.
+        InstallSpec(source: "grok", detect: ".grok", path: ".grok/hooks/notchme.json",
+                    format: .hooks(events(grokEvents, blocking: ["PreToolUse"]))),
         InstallSpec(source: "pi", detect: ".pi", path: ".pi/agent/extensions/notchme/index.ts",
                     format: .file(PiExtension.source)),
         // OpenCode needs no file: the app reads its service. This removes the plugin of an older version.

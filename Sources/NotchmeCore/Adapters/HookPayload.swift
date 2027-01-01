@@ -7,6 +7,7 @@ enum HookPayload {
         "sessionstart": .sessionStart, "sessionend": .sessionEnd, "userpromptsubmit": .prompt,
         "pretooluse": .toolStart, "posttooluse": .toolEnd, "posttoolusefailure": .toolEnd,
         "stop": .turnEnd, "subagentstop": .turnEnd, "stopfailure": .error, "interrupt": .interrupted,
+        "stopcancelled": .interrupted,
         "permissionrequest": .permission, "subagentstart": .subagentStart,
         "notification": .idle,
         // Gemini.
@@ -22,6 +23,10 @@ enum HookPayload {
         "run_shell_command": "Bash", "bash": "Bash", "shell": "Bash", "replace": "Edit", "edit": "Edit",
         "write_file": "Write", "write": "Write", "read_file": "Read", "read": "Read",
         "run_command": "Bash", "edit_file": "Edit",
+        // Grok.
+        "run_terminal_command": "Bash", "search_replace": "Edit", "hashline_edit": "Edit",
+        "hashline_read": "Read", "grep": "Grep", "hashline_grep": "Grep", "list_dir": "Glob",
+        "spawn_subagent": "Task", "todo_write": "TodoWrite", "web_search": "WebSearch", "web_fetch": "WebFetch",
     ]
 
     static func name(_ msg: HookMessage) -> String {
@@ -69,14 +74,14 @@ enum HookPayload {
 
     static func questions(_ input: JSON?) -> [Question] {
         (input?["questions"]?.array ?? []).compactMap { q in
-            guard let text = q.first("question") else { return nil }
+            guard let text = q.first("question", "prompt") else { return nil }
 
             let options = (q["options"]?.array ?? []).compactMap { o in
                 (o.string ?? o.first("label")).map { QuestionOption(label: $0, description: o.first("description")) }
             }
 
             return Question(id: q.first("id") ?? text, text: text, header: q.first("header"), options: options,
-                            multiSelect: (q["multiSelect"] ?? q["is_multi_select"])?.bool ?? false, allowsOther: q["allowsOther"]?.bool ?? true, optional: q["optional"]?.bool ?? false)
+                            multiSelect: (q["multiSelect"] ?? q["multi_select"] ?? q["is_multi_select"])?.bool ?? false, allowsOther: q["allowsOther"]?.bool ?? true, optional: q["optional"]?.bool ?? false)
         }
     }
 
@@ -92,6 +97,7 @@ enum HookPayload {
         case .prompt: return p.first("prompt").map(oneLine)
         case .idle: return p.first("message").map(oneLine)
         case .error: return p.first("last_assistant_message", "error_details", "error").map(oneLine)
+        case .interrupted: return p.first("reason_details", "last_assistant_message", "reason").map(oneLine)
         default: break
         }
 

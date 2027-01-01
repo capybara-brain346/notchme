@@ -123,7 +123,7 @@ enum UsageParsers {
         return found ? try? JSONDecoder().decode(T.self, from: line) : nil
     }
 
-    private static func date(_ text: String) -> Date? {
+    static func date(_ text: String) -> Date? {
         (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(text)) ?? (try? Date.ISO8601FormatStyle().parse(text))
     }
 }
